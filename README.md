@@ -1,5 +1,7 @@
 # Angular Nav
 
+[![Course maker: make a course on your phone](https://img.shields.io/badge/course%20maker-open%20on%20your%20phone-f59a00?style=for-the-badge)](https://rdszhao.github.io/angnav-courses/)
+
 A Garmin Connect IQ data field for paddlers who race or train on preset ocean courses. It shows
 where the next waypoint is and how far you are off the line, as **angles you can read at a glance**,
 with no map to interpret.

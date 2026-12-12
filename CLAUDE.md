@@ -1,0 +1,160 @@
+# Angular Nav - handover notes
+
+A Connect IQ **data field** for paddlers racing preset ocean courses, made for the owner (an
+outrigger canoe paddler on a fenix 7X) and shared with their paddling group through a **public
+Connect IQ Store listing**. It is used as a single full-screen field in the Kayak (or any GPS)
+activity. A companion **course maker** web page builds courses on the phone.
+
+`README.md` is the public guide (intuition, use, development). This file is the spec and the state
+of play for whoever works on the project next.
+
+## Working with the owner
+
+- The owner manages everything **from the phone, never a computer**: courses come from the course
+  maker and are pasted into the field's Course setting in the **Connect IQ** phone app.
+- Ask before changing what the screen shows or how navigation behaves. Fixing bugs, crashes,
+  memory and layout fit is expected. The owner decisions below are dated; treat them as binding.
+- The owner prefers to see a change checked (simulator capture, test run) before hearing it is done.
+
+## State of play (2026-12-12)
+
+- **Store:** a public release is ready to upload: `bin/AngularNav.iq` (all 126 watches, built with
+  `-O 3z`; `bin/` is git-ignored, rebuild it). App ID `3b8836575c8c4857bf3dc67f4d44f93a`. The
+  owner's private beta used the old ID `8324dfdb19364a8dbf0b916eeeba8cf0`. Listing text, icon and
+  screenshots: `docs/store/`. Sign every update with the same `developer_key.der` (git-ignored;
+  never commit or publish it).
+- **Code:** public at https://github.com/rdszhao/angular-nav.
+- **Course maker:** live at https://rdszhao.github.io/angnav-courses/ (repo
+  https://github.com/rdszhao/angnav-courses). The `course-maker/` folder here is that repo's own git
+  checkout (ignored by the parent repo); pushing its `main` publishes the page. Courses are
+  **transient by design**: nothing is saved.
+- **Demo video:** `demo/out/angular-nav-demo.mp4` (git-ignored), 60.0 s, 1080x1920 for Instagram.
+
+## The screen (spec)
+
+Straight up is the paddler's **track over the water**; every angle is 1:1 with the real world.
+
+- **Blue line** straight up to the edge: the track. Blue triangle icon at the top edge.
+- **Orange line**: bearing to the next waypoint, relative to track, with an orange bullseye icon at
+  the edge (drawn above the blue icon when they overlap). **Orange fill**: the approach angle.
+- **Grey line**: a **position gauge**, not a direction (owner, 2026-12-11): your distance off the
+  rhumb (previous waypoint to next), drawn from straight up on the side the rhumb lies, at
+  10 degrees per 100 m, at most 60 (`RHUMB_DEG_PER_100M`, `RHUMB_MAX_DEG`). It does not move when
+  you turn and closes to zero at the waypoint. Grey bar icon at the edge. **Grey fill**: the gauge.
+- **Fills** (owner, 2026-12-11): each gap between neighbouring lines takes the colour of the line
+  farther from the track (blue, grey, orange reads: blue line, grey fill, grey line, orange fill,
+  orange line). Fills stop at the inside of the scale; the lines run out to their icons.
+- **Scale**: grey ticks every 10 degrees across the top half, longer and lighter every 30,
+  including 90 left and right. No band behind them (owner removed it, 2026-12-11).
+- **Red arrow** with a notch at the centre; lines and arrow have black outlines.
+- **Nav row**: approach angle (orange, `FONT_SMALL`), a small arrow along the heading after the next
+  waypoint, then the distance (`FONT_TINY`). Arrow and distance are grey, orange under 500 m. No
+  arrow on the last leg.
+- **Data fields**: 0 to 3 white numbers, no labels (3 = two side by side and one below; 2 = side by
+  side, larger; 1 = large). `fitFont` steps fonts down when a value would touch its neighbour or
+  the round edge (e.g. lap time over an hour).
+- Nothing treats being off the rhumb as an error: the owner takes angles on purpose downwind.
+- `docs/design-reference.png` and `docs/design-states.png` are the original approved mockups. They
+  are **out of date** for the band (removed) and the grey line (now a position gauge).
+
+**Black-and-white watches** (Instinct models, Descent G1; owner asked to include them): all colours
+draw white; target line heavier; rhumb gauge dashed; approach fill hatched; gauge fill dotted;
+distance under 500 m shown inverted. On watches with a subscreen (the Instinct's small round
+window) the dial moves down and shrinks to stay clear of it (`getSubscreen()` in `onLayout`). This is
+a compile-time choice: `MONO` and the drawing differences live in `source-color/Mono.mc` and
+`source-mono/Mono.mc`, picked per device in `monkey.jungle`.
+
+All sizes scale with the screen (`k = rad / 140`, 1 on the 280 px fenix 7X); rectangular screens get
+the dial as a circle inside the rectangle.
+
+## Navigation rules
+
+- **Every course point is a waypoint** (owner, 2026-12-11: they set their own ideal line), except a
+  point under 10 m from the previous one (the last point is re-added if over 1 m away). At 500 kept
+  points every other one is dropped and the spacing doubles; on watches with under 64 KB for the
+  field this happens at **150**. GPX **track points** (a recorded track) are first cut to their
+  corners (Douglas-Peucker, 25 m); route points and GPX waypoints all count.
+- Waypoints **only advance while the timer runs** (`timerState == TIMER_STATE_ON`; owner: opening
+  the activity on the drive to the start must not skip anything). Each activity starts at
+  waypoint 1. A settings change re-reads the course only if its text changed, so progress survives.
+- A waypoint is reached within `arriveRadius` (40 m), **passed** when you cross the line square to
+  the leg at it, or **rounded** when you are on the next leg's side of the line halving the angle
+  and 30 m back out from your closest approach (sharp turns cut wide). Passing and rounding only
+  count within the **2-mile safety line** (`SAFETY_M`, owner, 2026-12-11).
+- Track: `info.track` above 0.7 m/s, else `currentHeading`, smoothed (EMA 0.5). A track of exactly 0
+  is treated as missing (the simulator's FIT playback reports 0). Every `Activity.Info` field is read
+  behind a `has` check: the Forerunner 55 has no `track` and crashed without one.
+- `course-maker/js/geo.js` is a port of these rules so the page shows exactly what the watch will
+  use. **Change both together.**
+
+## Devices and memory
+
+- 126 watches with API 3.1+ and data-field support (fenix 5 and later, epix, Enduro, quatix,
+  tactix, MARQ, Descent, Forerunner, Instinct, Venu, vivoactive, D2, Legacy). Old models (fenix 3,
+  FR 230/235/630/735/920, first vivoactive, D2 Bravo), golf watches and Edge units are left out.
+  To regenerate the list, filter each `compiler.json` in
+  `~/Library/Application Support/Garmin/ConnectIQ/Devices/` (watch families, API >= 3.1, a
+  `datafield` app type); black-and-white = `bitsPerPixel` 1.
+- 32 of them give a data field only ~28 KB for code and data. Hence: build with `-O 3z`; waypoints
+  are two flat Float arrays in metres east/north of the first point (`Course.mc`); the course text
+  is scanned in 256-character windows (no whole-text copies, no per-character objects); no
+  allocation in `compute()`. Measured: fenix 6 with a 150-point course 21.8/28.4 KB; Instinct 2 with
+  60 points 22.0/28.4 KB; fenix 7X with a 14,000-character course 24.3/252 KB.
+- A course must still fit in memory as text: a 16,000-character course will not load on a 28 KB
+  watch. Course-maker courses (a few thousand characters) fit; the page warns above 150 waypoints.
+
+## Code map
+
+- `source/AngularNavApp.mc` - entry point; `onSettingsChanged` reloads the view's settings.
+- `source/AngularNavView.mc` - `compute()` (navigation, once a second), `onLayout()` (dial size and
+  subscreen), `onUpdate()` (drawing), nav row, data fields, formatting. Colours and tuning constants
+  at the top.
+- `source/Course.mc` - reads GPX or a `lat,lon;lat,lon` list, keeps the waypoints, simplifies
+  recorded tracks, and gives flat-plane bearing and distance.
+- `source-color/Mono.mc`, `source-mono/Mono.mc` - `MONO`, `fillGap()`, `rhumbLine()` per screen type.
+- `resources/settings/` - default properties and the phone settings screen.
+- `course-maker/` - the phone page (Leaflet, OSM + OpenSeaMap tiles): `js/geo.js` (watch rules),
+  `js/format.js` (watch text, GPX import, `watchProblem`), `js/app.js` (UI). Tests: `npm test`
+  (80 unit tests) and `test/ui.playwright.js` (16 browser checks; run with the Playwright MCP
+  `browser_run_code_unsafe` tool against `python3 -m http.server 8765` in that folder).
+- `demo/` - the Instagram video: `course.py` (a Kailua loop), `sim.py` (simulated paddle plus a
+  Python port of `compute()`), `render.py` (watch + map frames piped to ffmpeg), `tiles.py`
+  (fetches OSM tiles into `demo/tiles/`). Fonts are downloaded into `demo/fonts/` (see README).
+  Run `uv run --with pillow --with numpy python3 render.py` (`--stills` for check frames). Keep
+  "Map © OpenStreetMap contributors" in the video.
+- `docs/store/` - store listing text, icon and screenshots. `docs/superpowers/` - design and plan
+  for the course maker.
+
+## Build and simulator
+
+The SDK is in `~/Library/Application Support/Garmin/ConnectIQ/Sdks/`; `current-sdk.cfg` one level up
+names the active one (9.3.1 at the time of writing).
+
+    SDK="$(cat ~/Library/Application\ Support/Garmin/ConnectIQ/current-sdk.cfg)"
+    "$SDK/bin/monkeyc" -d fenix7x -f monkey.jungle -o bin/AngularNav.prg -y developer_key.der -w -O 3z
+    "$SDK/bin/monkeyc" -e -r -O 3z -f monkey.jungle -o bin/AngularNav.iq -y developer_key.der -w
+    open "$SDK/bin/ConnectIQ.app"; "$SDK/bin/monkeydo" bin/AngularNav.prg fenix7x
+
+Simulator tips: put a test course into `resources/settings/properties.xml` in a **copy** of the
+project, not the real one. File > Reset All App Data clears stored settings (they otherwise survive
+rebuilds), and the first load after a new build can show the old settings. Simulation > Activity
+Data > "FIT/GPX Playable File" plays a track; press Start there so the timer runs (waypoints only
+advance with the timer on). Make test FIT files with the FIT SDK's `FitCSVTool.jar`. File > Save
+Screen Capture saves the display at native size. `monkeydo`'s output shows crash stacks.
+
+## Open items
+
+- **Not re-checked after the memory refactor:** Venu Sq 2 and epix Pro 51 mm (both worked before
+  it), and Forerunner 55 (no longer crashes, but its simulator playback did not start, so it showed
+  "NO GPS"; check that the field gets a position).
+- **On a real watch:** that `info.track` is GPS course over ground; the Instinct dial size and
+  subscreen; that `toDouble()` reads numbers followed by other characters.
+- Garmin review of the public listing is pending. After approval the owner should remove the beta
+  from their watch and paste their course into the public app's settings.
+
+## Ideas the owner has not asked for
+
+Do not build these unprompted; mention them if relevant.
+
+- A setting to use compass heading instead of track as "up".
+- A setting for the grey gauge scale (now 10 degrees per 100 m).

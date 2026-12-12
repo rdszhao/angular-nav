@@ -1,0 +1,32 @@
+<strings>
+    <string id="AppName">Angular Nav</string>
+
+    <string id="courseTitle">Course: paste GPX, or lat,lon;lat,lon;...</string>
+    <string id="arriveRadiusTitle">Waypoint reached within (metres)</string>
+
+    <string id="unitsTitle">Units</string>
+    <string id="unitsMetric">km/h and metres</string>
+    <string id="unitsStatute">mph and feet</string>
+    <string id="unitsNautical">knots and nautical miles</string>
+
+    <string id="slotCountTitle">Number of data fields</string>
+    <string id="count0">None</string>
+    <string id="count1">1</string>
+    <string id="count2">2</string>
+    <string id="count3">3</string>
+
+    <string id="slot1Title">Field 1 (top left)</string>
+    <string id="slot2Title">Field 2 (top right)</string>
+    <string id="slot3Title">Field 3 (bottom)</string>
+
+    <string id="mSpeed">Speed</string>
+    <string id="mAvgSpeed">Average speed</string>
+    <string id="mLapTime">Lap time</string>
+    <string id="mTimer">Timer</string>
+    <string id="mHeartRate">Heart rate</string>
+    <string id="mDistance">Distance</string>
+    <string id="mStrokeRate">Stroke rate</string>
+    <string id="mTimeToWaypoint">Time to waypoint</string>
+    <string id="mMetresOff">Distance off rhumb</string>
+    <string id="mDegreesOff">Degrees off rhumb</string>
+</strings>

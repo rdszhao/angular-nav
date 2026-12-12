@@ -1,0 +1,65 @@
+<settings>
+    <setting propertyKey="@Properties.course" title="@Strings.courseTitle">
+        <settingConfig type="alphaNumeric" maxLength="16000" />
+    </setting>
+    <setting propertyKey="@Properties.arriveRadius" title="@Strings.arriveRadiusTitle">
+        <settingConfig type="numeric" min="5" max="500" />
+    </setting>
+    <setting propertyKey="@Properties.units" title="@Strings.unitsTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.unitsMetric</listEntry>
+            <listEntry value="1">@Strings.unitsStatute</listEntry>
+            <listEntry value="2">@Strings.unitsNautical</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.slotCount" title="@Strings.slotCountTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.count0</listEntry>
+            <listEntry value="1">@Strings.count1</listEntry>
+            <listEntry value="2">@Strings.count2</listEntry>
+            <listEntry value="3">@Strings.count3</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.slot1" title="@Strings.slot1Title">
+        <settingConfig type="list">
+            <listEntry value="1">@Strings.mSpeed</listEntry>
+            <listEntry value="2">@Strings.mAvgSpeed</listEntry>
+            <listEntry value="3">@Strings.mLapTime</listEntry>
+            <listEntry value="4">@Strings.mTimer</listEntry>
+            <listEntry value="5">@Strings.mHeartRate</listEntry>
+            <listEntry value="6">@Strings.mDistance</listEntry>
+            <listEntry value="7">@Strings.mStrokeRate</listEntry>
+            <listEntry value="8">@Strings.mTimeToWaypoint</listEntry>
+            <listEntry value="9">@Strings.mMetresOff</listEntry>
+            <listEntry value="10">@Strings.mDegreesOff</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.slot2" title="@Strings.slot2Title">
+        <settingConfig type="list">
+            <listEntry value="1">@Strings.mSpeed</listEntry>
+            <listEntry value="2">@Strings.mAvgSpeed</listEntry>
+            <listEntry value="3">@Strings.mLapTime</listEntry>
+            <listEntry value="4">@Strings.mTimer</listEntry>
+            <listEntry value="5">@Strings.mHeartRate</listEntry>
+            <listEntry value="6">@Strings.mDistance</listEntry>
+            <listEntry value="7">@Strings.mStrokeRate</listEntry>
+            <listEntry value="8">@Strings.mTimeToWaypoint</listEntry>
+            <listEntry value="9">@Strings.mMetresOff</listEntry>
+            <listEntry value="10">@Strings.mDegreesOff</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.slot3" title="@Strings.slot3Title">
+        <settingConfig type="list">
+            <listEntry value="1">@Strings.mSpeed</listEntry>
+            <listEntry value="2">@Strings.mAvgSpeed</listEntry>
+            <listEntry value="3">@Strings.mLapTime</listEntry>
+            <listEntry value="4">@Strings.mTimer</listEntry>
+            <listEntry value="5">@Strings.mHeartRate</listEntry>
+            <listEntry value="6">@Strings.mDistance</listEntry>
+            <listEntry value="7">@Strings.mStrokeRate</listEntry>
+            <listEntry value="8">@Strings.mTimeToWaypoint</listEntry>
+            <listEntry value="9">@Strings.mMetresOff</listEntry>
+            <listEntry value="10">@Strings.mDegreesOff</listEntry>
+        </settingConfig>
+    </setting>
+</settings>

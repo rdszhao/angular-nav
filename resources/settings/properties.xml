@@ -1,0 +1,16 @@
+<properties>
+    <!-- Course: either the full text of a GPX file, or decimal degrees as lat,lon;lat,lon;...
+         First point is the start, last is the finish. If you sideload the field, put the course
+         here before building (see README). To put GPX here, wrap it like this:
+         <property id="course" type="string"><![CDATA[ ...contents of the .gpx file... ]]></property> -->
+    <property id="course" type="string"></property>
+    <property id="arriveRadius" type="number">40</property>
+    <!-- 0 = km/h and metres, 1 = mph and feet, 2 = knots and nautical miles -->
+    <property id="units" type="number">0</property>
+    <property id="slotCount" type="number">3</property>
+    <!-- 1 speed, 2 average speed, 3 lap time, 4 timer, 5 heart rate, 6 distance,
+         7 stroke rate, 8 time to waypoint, 9 distance off rhumb, 10 degrees off rhumb -->
+    <property id="slot1" type="number">1</property>
+    <property id="slot2" type="number">3</property>
+    <property id="slot3" type="number">5</property>
+</properties>

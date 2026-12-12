@@ -1,0 +1,14 @@
+# build output and the signing key: never publish the key
+bin/
+developer_key*
+*.prg
+*.iq
+# the course maker is its own repo: https://github.com/rdszhao/angnav-courses
+course-maker/
+# downloaded or generated demo files
+demo/tiles/
+demo/fonts/
+demo/out/
+demo/__pycache__/
+.superpowers/
+.DS_Store

@@ -165,3 +165,7 @@ above a dark map of a simulated paddle off Kailua, O'ahu.
     uv run --with pillow --with numpy python3 render.py
 
 Map data © OpenStreetMap contributors.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

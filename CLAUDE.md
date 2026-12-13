@@ -25,9 +25,9 @@ of play for whoever works on the project next.
   never commit or publish it).
 - **Code:** public at https://github.com/rdszhao/angular-nav.
 - **Course maker:** live at https://rdszhao.github.io/angnav-courses/ (repo
-  https://github.com/rdszhao/angnav-courses). The `course-maker/` folder here is that repo's own git
-  checkout (ignored by the parent repo); pushing its `main` publishes the page. Courses are
-  **transient by design**: nothing is saved.
+  https://github.com/rdszhao/angnav-courses, MIT). The `course-maker/` folder here is that repo's own
+  git checkout (ignored by the parent repo); pushing its `main` publishes the page. See "Course
+  maker" below.
 - **Demo video:** `demo/out/angular-nav-demo.mp4` (git-ignored), 60.0 s, 1080x1920 for Instagram.
 
 ## The screen (spec)
@@ -113,10 +113,7 @@ the dial as a circle inside the rectangle.
   recorded tracks, and gives flat-plane bearing and distance.
 - `source-color/Mono.mc`, `source-mono/Mono.mc` - `MONO`, `fillGap()`, `rhumbLine()` per screen type.
 - `resources/settings/` - default properties and the phone settings screen.
-- `course-maker/` - the phone page (Leaflet, OSM + OpenSeaMap tiles): `js/geo.js` (watch rules),
-  `js/format.js` (watch text, GPX import, `watchProblem`), `js/app.js` (UI). Tests: `npm test`
-  (80 unit tests) and `test/ui.playwright.js` (16 browser checks; run with the Playwright MCP
-  `browser_run_code_unsafe` tool against `python3 -m http.server 8765` in that folder).
+- `course-maker/` - the phone page; see "Course maker" below.
 - `demo/` - the Instagram video: `course.py` (a Kailua loop), `sim.py` (simulated paddle plus a
   Python port of `compute()`), `render.py` (watch + map frames piped to ffmpeg), `tiles.py`
   (fetches OSM tiles into `demo/tiles/`). Fonts are downloaded into `demo/fonts/` (see README).
@@ -124,6 +121,36 @@ the dial as a circle inside the rectangle.
   "Map © OpenStreetMap contributors" in the video.
 - `docs/store/` - store listing text, icon and screenshots. `docs/superpowers/` - design and plan
   for the course maker.
+
+## Course maker
+
+A static page (Leaflet 1.9.4 from cdnjs; OSM + OpenSeaMap tiles; no server). Owner decisions,
+2026-12-12, all binding:
+
+- **Opens empty:** no example course. The map opens over O'ahu and the empty state says "Tap
+  anywhere on the map to begin a course!". The first tap is waypoint 1.
+- **Waypoints numbered 1 to N:** no start/finish markers or wording; legs read "1 → 2". Points the
+  watch skips (under 10 m from the previous one) are grey unnumbered dots.
+- **Nothing is saved** (no localStorage, cookies or server). A course lasts while the page is open.
+- **Reset** is a visible button in the tool row (Undo, Reverse, Add my position, Share link, Reset).
+  On a course with points it needs a second tap ("Tap again to reset", red, disarms after 4 s or on
+  any other action); an empty course resets in one tap. There is no "New course".
+- **Place search** uses Nominatim and runs **only on Enter** or the keyboard's search key: its usage
+  policy forbids searching as you type. At most one request a second; "Search © OpenStreetMap".
+- **Share link** packs the name and the 5-decimal points (URL-safe Google polyline) into the hash
+  `#n=<name>&p=<points>`; opening it loads the course; editing drops the hash. Stores nothing.
+- Also: Locate me (centres the map, adds nothing), tap a leg to insert a waypoint, Reverse, units
+  km / NM / mi (session only), GPX import (route points and waypoints all count; tracks cut to
+  corners; large files thinned), Copy for watch with fallbacks, a warning above 150 waypoints
+  (small-memory watches thin those), light and dark themes, side panel on wide screens.
+
+Code: `js/geo.js` (the watch's waypoint rules; change together with `Course.mc`), `js/format.js`
+(watch text, GPX import, `watchProblem`), `js/share.js` (share links), `js/search.js` (place
+search), `js/edit.js` (insert, reverse), `js/units.js`, `js/app.js` (UI). Tests: `npm test` (125 unit
+tests, including page tests on a fake DOM in `test/support/`) and `test/ui.playwright.js` (48 browser
+checks; run with the Playwright MCP `browser_run_code_unsafe` tool against
+`python3 -m http.server 8765` in that folder; it stubs Nominatim). Last full browser run was at
+390x844 only; 1280x800 and dark mode were checked before the last two changes.
 
 ## Build and simulator
 

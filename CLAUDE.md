@@ -164,7 +164,7 @@ names the active one (9.3.1 at the time of writing).
 
     SDK="$(cat ~/Library/Application\ Support/Garmin/ConnectIQ/current-sdk.cfg)"
     "$SDK/bin/monkeyc" -d fenix7x -f monkey.jungle -o bin/AngularNav.prg -y developer_key.der -w -O 3z
-    "$SDK/bin/monkeyc" -e -r -O 3z -f monkey.jungle -o bin/AngularNav.iq -y developer_key.der -w
+    ./release.sh    # the store package bin/AngularNav.iq (see "Store releases")
     open "$SDK/bin/ConnectIQ.app"; "$SDK/bin/monkeydo" bin/AngularNav.prg fenix7x
 
 Simulator tips: put a test course into `resources/settings/properties.xml` in a **copy** of the
@@ -173,6 +173,35 @@ rebuilds), and the first load after a new build can show the old settings. Simul
 Data > "FIT/GPX Playable File" plays a track; press Start there so the timer runs (waypoints only
 advance with the timer on). Make test FIT files with the FIT SDK's `FitCSVTool.jar`. File > Save
 Screen Capture saves the display at native size. `monkeydo`'s output shows crash stacks.
+
+## Store releases
+
+Garmin has no upload API, so each new version goes through the developer website. The owner chose
+(2026-12-15) that Claude does the upload through Claude in Chrome when asked: no signing key or
+Garmin login in GitHub, and no unattended upload script.
+
+When the owner asks to upload a new version:
+
+1. Commit everything, then run `./release.sh`. It refuses when there are uncommitted changes or
+   `developer_key.der` is missing, and builds the signed `bin/AngularNav.iq` for all watches.
+2. Take the next version number from the table below (the store asks for it, as free text;
+   `manifest.xml` has none). Draft short release notes from `git log` since the last `v*` tag.
+3. In Chrome (the owner is logged in to Garmin): open https://apps.garmin.com/developer/dashboard,
+   select Angular Nav, start the upload of a new version, attach `bin/AngularNav.iq` with
+   `file_upload` (never click the file input), and fill in the version and notes.
+4. Before the final submit, show the owner the version, the notes and the commit, and wait for a
+   yes. The submit publishes the update.
+5. After the submit: `git tag v<version>`, push the tag, and add a row to the table.
+
+If the extension is not connected or Garmin shows a login page, stop and ask the owner to connect
+or log in. Never type the Garmin password. Not yet checked against the real page (the extension was
+not connected on 2026-12-15): the button names on the dashboard, and whether `file_upload` accepts a
+file from `bin/` (if not, ask the owner how to share it with the session). Update these steps after
+the first run.
+
+| Version | Date | Commit | Notes |
+| --- | --- | --- | --- |
+| (none recorded) | | | The first public package (2026-12-12) and the lap speed build (2026-12-15, `acb76c5`) may have been uploaded by hand: check the dashboard on the first run and fill this in. |
 
 ## Open items
 

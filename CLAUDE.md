@@ -52,7 +52,9 @@ Straight up is the paddler's **track over the water**; every angle is 1:1 with t
   arrow on the last leg.
 - **Data fields**: 0 to 3 white numbers, no labels (3 = two side by side and one below; 2 = side by
   side, larger; 1 = large). `fitFont` steps fonts down when a value would touch its neighbour or
-  the round edge (e.g. lap time over an hour).
+  the round edge (e.g. lap time over an hour). Values are setting ids 1 to 11 (list in
+  `properties.xml`). Lap speed (11, added 2026-12-15) is distance over timer time since the last
+  lap press (since Start before the first lap), so pauses do not count.
 - Nothing treats being off the rhumb as an error: the owner takes angles on purpose downwind.
 - `docs/design-reference.png` and `docs/design-states.png` are the original approved mockups. They
   are **out of date** for the band (removed) and the grey line (now a position gauge).

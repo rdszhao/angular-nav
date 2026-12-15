@@ -24,6 +24,7 @@
         <settingConfig type="list">
             <listEntry value="1">@Strings.mSpeed</listEntry>
             <listEntry value="2">@Strings.mAvgSpeed</listEntry>
+            <listEntry value="11">@Strings.mLapSpeed</listEntry>
             <listEntry value="3">@Strings.mLapTime</listEntry>
             <listEntry value="4">@Strings.mTimer</listEntry>
             <listEntry value="5">@Strings.mHeartRate</listEntry>
@@ -38,6 +39,7 @@
         <settingConfig type="list">
             <listEntry value="1">@Strings.mSpeed</listEntry>
             <listEntry value="2">@Strings.mAvgSpeed</listEntry>
+            <listEntry value="11">@Strings.mLapSpeed</listEntry>
             <listEntry value="3">@Strings.mLapTime</listEntry>
             <listEntry value="4">@Strings.mTimer</listEntry>
             <listEntry value="5">@Strings.mHeartRate</listEntry>
@@ -52,6 +54,7 @@
         <settingConfig type="list">
             <listEntry value="1">@Strings.mSpeed</listEntry>
             <listEntry value="2">@Strings.mAvgSpeed</listEntry>
+            <listEntry value="11">@Strings.mLapSpeed</listEntry>
             <listEntry value="3">@Strings.mLapTime</listEntry>
             <listEntry value="4">@Strings.mTimer</listEntry>
             <listEntry value="5">@Strings.mHeartRate</listEntry>

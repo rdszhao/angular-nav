@@ -62,6 +62,7 @@ class AngularNavView extends WatchUi.DataField {
     var mAvgSpeed = null;
     var mTimer = 0;
     var mLapStart = 0;
+    var mLapStartDist = 0.0;  // elapsed distance at the start of the lap (null: not known)
     var mLapPending = false;
     var mHeartRate = null;
     var mDistance = null;
@@ -118,6 +119,7 @@ class AngularNavView extends WatchUi.DataField {
 
     function onTimerReset() {
         mLapStart = 0;
+        mLapStartDist = 0.0;
         mLapPending = false;
         mLeg = 1;
         mMinDist = 1.0e9;
@@ -135,6 +137,7 @@ class AngularNavView extends WatchUi.DataField {
         }
         if (mLapPending) {
             mLapStart = mTimer;
+            mLapStartDist = mDistance;
             mLapPending = false;
         }
 
@@ -558,9 +561,18 @@ class AngularNavView extends WatchUi.DataField {
         return ((m / 10).toNumber() * 10).format("%d");
     }
 
+    // Average speed since the last lap press (or since the start), in metres per second.
+    function lapSpeed() {
+        var secs = (mTimer - mLapStart) / 1000.0;
+        if (mDistance == null || mLapStartDist == null || secs < 1) {
+            return null;
+        }
+        return (mDistance - mLapStartDist) / secs;
+    }
+
     function slotText(id) {
-        if (id == 1 || id == 2) {
-            var v = id == 1 ? mSpeed : mAvgSpeed;
+        if (id == 1 || id == 2 || id == 11) {
+            var v = id == 1 ? mSpeed : (id == 2 ? mAvgSpeed : lapSpeed());
             return v == null ? "--" : (v * 3600 / mUnitM).format("%.1f");
         }
         if (id == 3 || id == 4) {

@@ -21,6 +21,7 @@
 
     <string id="mSpeed">Speed</string>
     <string id="mAvgSpeed">Average speed</string>
+    <string id="mLapSpeed">Lap speed</string>
     <string id="mLapTime">Lap time</string>
     <string id="mTimer">Timer</string>
     <string id="mHeartRate">Heart rate</string>

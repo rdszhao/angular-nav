@@ -104,7 +104,7 @@ You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal de
 | Waypoint reached within | 40 m | 5 to 500 m |
 | Units | km/h and metres | Or mph and feet, or knots and nautical miles |
 | Number of data fields | 3 | 0 to 3 |
-| Field 1, 2, 3 | Speed, Lap time, Heart rate | Also average speed, timer, distance, stroke rate, time to waypoint, distance off rhumb, degrees off rhumb |
+| Field 1, 2, 3 | Speed, Lap time, Heart rate | Also average speed, lap speed (average since the last lap press), timer, distance, stroke rate, time to waypoint, distance off rhumb, degrees off rhumb |
 
 ### Course size
 

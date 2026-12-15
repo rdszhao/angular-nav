@@ -19,7 +19,7 @@ Straight up is your track over the water. Every angle on the screen is the real 
   side the line lies. It closes as you get back on the line or reach the waypoint.
 - Small arrow: your heading after the next waypoint. The distance to the waypoint turns orange
   under 500 m.
-- Up to three data fields: speed, average speed, lap time, timer, heart rate, distance, stroke
+- Up to three data fields: speed, average speed, lap speed, lap time, timer, heart rate, distance, stroke
   rate, time to waypoint, distance or degrees off the line.
 
 Waypoints only count while the activity timer runs, and only within 2 miles of each waypoint, so

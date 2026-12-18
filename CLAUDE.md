@@ -139,8 +139,8 @@ A static page (Leaflet 1.9.4 from cdnjs; OSM + OpenSeaMap tiles; no server). Own
   any other action); an empty course resets in one tap. There is no "New course".
 - **Place search** uses Nominatim and runs **only on Enter** or the keyboard's search key: its usage
   policy forbids searching as you type. At most one request a second; "Search © OpenStreetMap".
-- **Share link** packs the name and the 5-decimal points (URL-safe Google polyline) into the hash
-  `#n=<name>&p=<points>`; opening it loads the course; editing drops the hash. Stores nothing.
+- **Share link** packs the 5-decimal points (URL-safe Google polyline) into the hash
+  `#p=<points>`; opening it loads the course; editing drops the hash. Stores nothing.
 - **Dragging a waypoint** moves the leg line with it live (`drag` handler, redrawn at most once per
   animation frame, through the same points as the finished line, so a grey skipped point does not
   bend it); the legs, distances and bearings update when the drag ends.
@@ -149,13 +149,24 @@ A static page (Leaflet 1.9.4 from cdnjs; OSM + OpenSeaMap tiles; no server). Own
   corners; large files thinned), Copy for watch with fallbacks, a warning above 150 waypoints
   (small-memory watches thin those), light and dark themes, side panel on wide screens.
 
+Owner decisions, 2026-12-17, binding:
+
+- **No course names** (owner: "extraneous"). The header shows the fixed title "Angular Nav
+  courses". Older links with `n=<name>` still open; the name is ignored.
+- **Paste coordinates** opens a course from text a friend sent: the Copy for watch text, a share
+  link, or GPX text (`courseFromText` in `js/share.js`). It is in the Course menu and on the empty
+  state. Points split by `;` or new lines; a line that is not one point is skipped and counted.
+- **Fold the panel**: the bar at the top of the panel ("Hide panel" / "Show panel") folds it to one
+  bar with the course length and legs, so the map gets the screen. Session only. On wide screens
+  the folded bar floats over the map's lower left corner. Toasts still show above the bar.
+
 Code: `js/geo.js` (the watch's waypoint rules; change together with `Course.mc`), `js/format.js`
-(watch text, GPX import, `watchProblem`), `js/share.js` (share links), `js/search.js` (place
-search), `js/edit.js` (insert, reverse), `js/units.js`, `js/app.js` (UI). Tests: `npm test` (125 unit
-tests, including page tests on a fake DOM in `test/support/`) and `test/ui.playwright.js` (49 browser
-checks; run with the Playwright MCP `browser_run_code_unsafe` tool against
-`python3 -m http.server 8765` in that folder; it stubs Nominatim). Last full browser run was at
-390x844 only; 1280x800 and dark mode were checked before the last two changes.
+(watch text, pasted coordinates, GPX import, `watchProblem`), `js/share.js` (share links, pasted
+courses), `js/search.js` (place search), `js/edit.js` (insert, reverse), `js/units.js`, `js/app.js`
+(UI). Tests: `npm test` (137 unit tests, including page tests on a fake DOM in `test/support/`) and
+`test/ui.playwright.js` (59 browser checks; run with the Playwright MCP `browser_run_code_unsafe` tool against
+`python3 -m http.server 8765` in that folder; it stubs Nominatim). Last full browser run
+(2026-12-17): all pass at 390x844 and 1280x800; dark mode checked by eye.
 
 ## Build and simulator
 

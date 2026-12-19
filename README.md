@@ -35,6 +35,7 @@ points. Every other angle is the real-world angle from your track, 1:1.
 | Small arrow | Your heading after the next waypoint, so you can set up the turn early. |
 | Number after the arrow | Distance to the next waypoint. It turns orange under 500 m. |
 | Orange number | Your approach angle in degrees. |
+| Orange badge between the angle and the arrow | The number of the waypoint you are heading for, numbered as in the course maker. |
 | Up to three white numbers | Your chosen data: speed, lap time, heart rate and others. |
 
 Each gap between two neighbouring lines is filled in the colour of the line farther from your
@@ -102,15 +103,14 @@ You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal de
 | --- | --- | --- |
 | Course | empty | From the course maker, GPX text, or `lat,lon;...` |
 | Waypoint reached within | 40 m | 5 to 500 m |
-| Units | km/h and metres | Or mph and feet, or knots and nautical miles |
+| Units | Same as the watch | Or km/h and metres, mph and feet, or knots and nautical miles. The small unit beside the distance follows this. |
 | Number of data fields | 3 | 0 to 3 |
 | Field 1, 2, 3 | Speed, Lap time, Heart rate | Also average speed, lap speed (average since the last lap press), timer, distance, stroke rate, time to waypoint, distance off rhumb, degrees off rhumb |
 
 ### Course size
 
-The Course setting holds up to 16,000 characters (about 800 waypoints). Older watches with little
-memory for data fields (for example fenix 5/6, Forerunner 245/935/945, vivoactive 3/4, Venu, the
-Instinct models) keep at most 150 waypoints; the course maker warns you. Courses from the course
+The field keeps at most 99 waypoints, so the badge always fits two digits. A longer course is
+thinned (every other point is dropped) and the course maker tells you. Courses from the course
 maker are usually a few dozen waypoints.
 
 ## Development

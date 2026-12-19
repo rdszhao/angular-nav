@@ -93,7 +93,13 @@ class AngularNavView extends WatchUi.DataField {
 
     function loadSettings() {
         mArriveRadius = num("arriveRadius", 40);
+        // 0 follows the watch's own distance setting (metric or statute); 1 statute, 2 nautical,
+        // 3 metric are chosen in the settings
         mUnits = num("units", 0);
+        if (mUnits == 0) {
+            var ds = System.getDeviceSettings();
+            mUnits = ds.distanceUnits == System.UNIT_STATUTE ? 1 : 3;
+        }
         mUnitM = mUnits == 1 ? 1609.344 : (mUnits == 2 ? 1852.0 : 1000.0);
         var n = num("slotCount", 3);
         mSlotCount = n < 0 ? 0 : (n > 3 ? 3 : n);
@@ -413,15 +419,67 @@ class AngularNavView extends WatchUi.DataField {
         var smallFont = Graphics.FONT_TINY;
         var wA = dc.getTextWidthInPixels(angleText, bigFont);
         var wD = dc.getTextWidthInPixels(distText, smallFont);
+        var unitFont = Graphics.FONT_XTINY;
+        var unitText = legUnit(mDist);
+        var wU = dc.getTextWidthInPixels(unitText, unitFont);
+        var unitGap = 2 * k;
         var arrowW = 14 * k;
         var gap = 14 * k;
-        var total = wA + gap + arrowW + 4 * k + wD;
-        var x = cx - total / 2;
+        // Number of the waypoint we are heading for, as the course maker numbers it (the first
+        // course point is 1, so the first one to reach is 2). Orange badge, black digits.
+        var wpText = (mLeg + 1).format("%d");
+        // The box is as tall as the digits of the approach angle and centred on them. Where the
+        // digits sit comes from the font's own metrics (the line box is centred on y; digits stand
+        // on the baseline, ascent below the top of the line, and are about 0.75 of the ascent
+        // tall), so it holds for every watch's fonts. wpH is the digit height of the big font.
+        var wpFont = smallFont;
+        var ascA = Graphics.getFontAscent(bigFont);
+        var wpH = (ascA * 0.75 + 0.5).toNumber();
+        var midA = y - dc.getFontHeight(bigFont) / 2.0 + ascA - wpH / 2.0;   // middle of those digits
+        var ascW = Graphics.getFontAscent(wpFont);
+        var capW = ascW * 0.75;
+        var wpY = (midA + capW / 2.0 + dc.getFontHeight(wpFont) / 2.0 - ascW + 0.5).toNumber();
+        if (rad < 200) {
+            wpY = wpY - 1;      // measured on many watches: the digits sit 1 px low on the smaller fonts
+        }
+        var wpW = dc.getTextWidthInPixels(wpText, wpFont) + 8 * k;
+        if (wpW < wpH) {
+            wpW = wpH;
+        }
+        var wpGap = 10 * k;
+        // Row order: approach angle, waypoint badge, arrow, distance. The badge is centred on the
+        // screen. The angle is anchored to the left edge of the screen at this row and the
+        // distance group to the right edge, so neither moves with the width of the other. On a
+        // screen too small for that, they sit against the badge instead.
+        var edge = chord(y - cy) - 0.10 * rad;
+        var x = cx - wpW / 2;
+        var bx = x;
+        var angleX = cx - edge;
+        if (angleX > bx - wpGap - wA) {
+            angleX = bx - wpGap - wA;
+        }
+        var groupX = cx + edge - (arrowW + 4 * k + wD + unitGap + wU);
+        if (groupX < bx + wpW + gap) {
+            groupX = bx + wpW + gap;
+        }
 
         var left = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(ink(C_TARGET), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, bigFont, angleText, left);
-        x = x + wA + gap;
+        dc.fillRoundedRectangle(x, (midA - wpH / 2.0 + 0.5).toNumber(), wpW, wpH, wpH / 4);
+        dc.setColor(C_BLACK, Graphics.COLOR_TRANSPARENT);
+        // The fonts' side bearings put the ink up to 1 px off the middle of the text width:
+        // one digit sits right of centre on small screens, two digits on the largest.
+        var wpShift = 0;
+        if (wpText.length() == 1) {
+            wpShift = rad < 150 ? -1 : 0;
+        } else {
+            wpShift = rad >= 200 ? -1 : 0;
+        }
+        dc.drawText(x + wpW / 2 + wpShift, wpY, wpFont, wpText, mid);
+
+        dc.setColor(ink(C_TARGET), Graphics.COLOR_TRANSPARENT);
+        dc.drawText(angleX, y, bigFont, angleText, left);
+        x = groupX;
 
         var near = mDist < NEAR_WP_M;
         var tone = near ? C_TARGET : C_RING;
@@ -433,12 +491,22 @@ class AngularNavView extends WatchUi.DataField {
             // no orange on black-and-white screens: show the distance inverted instead
             var fh = dc.getFontHeight(smallFont);
             dc.setColor(C_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(x - 2, y - fh / 2, wD + 4, fh, 3);
+            dc.fillRoundedRectangle(x - 2, y - fh / 2, wD + unitGap + wU + 4, fh, 3);
             dc.setColor(C_BLACK, Graphics.COLOR_TRANSPARENT);
         } else {
             dc.setColor(ink(tone), Graphics.COLOR_TRANSPARENT);
         }
         dc.drawText(x, y, smallFont, distText, left);
+        // tiny units marker after the distance, a little low so it sits near the baseline
+        dc.drawText(x + wD + unitGap, y + 2 * k, unitFont, unitText, left);
+    }
+
+    // The unit of the leg distance as formatLegDistance shows it.
+    function legUnit(m) {
+        if (m >= mUnitM) {
+            return mUnits == 1 ? "mi" : (mUnits == 2 ? "NM" : "km");
+        }
+        return mUnits == 1 ? "ft" : "m";
     }
 
     // A small arrow centred on (ax, ay) pointing along angle a.

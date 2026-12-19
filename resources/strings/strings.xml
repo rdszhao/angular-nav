@@ -5,6 +5,7 @@
     <string id="arriveRadiusTitle">Waypoint reached within (metres)</string>
 
     <string id="unitsTitle">Units</string>
+    <string id="unitsWatch">Same as the watch</string>
     <string id="unitsMetric">km/h and metres</string>
     <string id="unitsStatute">mph and feet</string>
     <string id="unitsNautical">knots and nautical miles</string>

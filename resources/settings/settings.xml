@@ -7,7 +7,8 @@
     </setting>
     <setting propertyKey="@Properties.units" title="@Strings.unitsTitle">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.unitsMetric</listEntry>
+            <listEntry value="0">@Strings.unitsWatch</listEntry>
+            <listEntry value="3">@Strings.unitsMetric</listEntry>
             <listEntry value="1">@Strings.unitsStatute</listEntry>
             <listEntry value="2">@Strings.unitsNautical</listEntry>
         </settingConfig>

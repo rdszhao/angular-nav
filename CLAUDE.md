@@ -47,9 +47,19 @@ Straight up is the paddler's **track over the water**; every angle is 1:1 with t
 - **Scale**: grey ticks every 10 degrees across the top half, longer and lighter every 30,
   including 90 left and right. No band behind them (owner removed it, 2026-12-11).
 - **Red arrow** with a notch at the centre; lines and arrow have black outlines.
-- **Nav row**: approach angle (orange, `FONT_SMALL`), a small arrow along the heading after the next
-  waypoint, then the distance (`FONT_TINY`). Arrow and distance are grey, orange under 500 m. No
-  arrow on the last leg.
+- **Nav row**: approach angle (orange, `FONT_SMALL`), an orange **waypoint badge** centred on the
+  screen, a small arrow along the heading after the next waypoint, then the distance (`FONT_TINY`)
+  with a tiny unit (`FONT_XTINY`: m, km, ft, mi, NM; owner, 2026-12-19). The angle is anchored to
+  the screen's left edge at that row and the arrow, distance and unit to the right edge, so
+  neither shifts as the other changes (on a screen too small for that they sit against the
+  badge). Arrow and distance are grey, orange under 500 m. No arrow on the last leg. The badge (owner,
+  2026-12-19) holds the number of the waypoint being approached, numbered as the course maker does
+  (the first course point is 1, so the first target is 2): black `FONT_TINY` digits on an orange box
+  as tall as the angle's digits and centred on them (vertical position from the font ascent and
+  height, so it follows each watch's fonts; small measured nudges in `drawNavRow`, checked to within
+  1 px on ten watches). White box on black-and-white watches.
+- **Units** (setting): 0 = same as the watch (its distance setting: metric or statute, default),
+  3 = metric, 1 = statute, 2 = nautical. The unit beside the distance follows it.
 - **Data fields**: 0 to 3 white numbers, no labels (3 = two side by side and one below; 2 = side by
   side, larger; 1 = large). `fitFont` steps fonts down when a value would touch its neighbour or
   the round edge (e.g. lap time over an hour). Values are setting ids 1 to 11 (list in
@@ -72,9 +82,9 @@ the dial as a circle inside the rectangle.
 ## Navigation rules
 
 - **Every course point is a waypoint** (owner, 2026-12-11: they set their own ideal line), except a
-  point under 10 m from the previous one (the last point is re-added if over 1 m away). At 500 kept
-  points every other one is dropped and the spacing doubles; on watches with under 64 KB for the
-  field this happens at **150**. GPX **track points** (a recorded track) are first cut to their
+  point under 10 m from the previous one (the last point is re-added if over 1 m away). At **99** kept
+  points (owner, 2026-12-19: the badge shows two digits) every other one is dropped and the spacing
+  doubles, on every watch. GPX **track points** (a recorded track) are first cut to their
   corners (Douglas-Peucker, 25 m); route points and GPX waypoints all count.
 - Waypoints **only advance while the timer runs** (`timerState == TIMER_STATE_ON`; owner: opening
   the activity on the drive to the start must not skip anything). Each activity starts at
@@ -103,7 +113,7 @@ the dial as a circle inside the rectangle.
   allocation in `compute()`. Measured: fenix 6 with a 150-point course 21.8/28.4 KB; Instinct 2 with
   60 points 22.0/28.4 KB; fenix 7X with a 14,000-character course 24.3/252 KB.
 - A course must still fit in memory as text: a 16,000-character course will not load on a 28 KB
-  watch. Course-maker courses (a few thousand characters) fit; the page warns above 150 waypoints.
+  watch. Course-maker courses (a few thousand characters) fit; the page notes above 99 waypoints.
 
 ## Code map
 
@@ -146,8 +156,8 @@ A static page (Leaflet 1.9.4 from cdnjs; OSM + OpenSeaMap tiles; no server). Own
   bend it); the legs, distances and bearings update when the drag ends.
 - Also: Locate me (centres the map, adds nothing), tap a leg to insert a waypoint, Reverse, units
   km / NM / mi (session only), GPX import (route points and waypoints all count; tracks cut to
-  corners; large files thinned), Copy for watch with fallbacks, a warning above 150 waypoints
-  (small-memory watches thin those), light and dark themes, side panel on wide screens.
+  corners; large files thinned), Copy for watch with fallbacks, a note above 99 waypoints
+  (the watch thins those), light and dark themes, side panel on wide screens.
 
 Owner decisions, 2026-12-17, binding:
 

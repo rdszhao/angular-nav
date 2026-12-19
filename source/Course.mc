@@ -25,7 +25,7 @@ class Course {
     var mSpacing = 10.0;
     var mLastX = null;
     var mLastY = 0.0;
-    var mMax = 500;
+    var mMax = 99;           // most waypoints kept: the watch face shows the number in two digits
 
     function initialize() {
     }
@@ -41,8 +41,7 @@ class Course {
         mY = [];
         mSpacing = 10.0;
         mLastX = null;
-        // 500 points normally; fewer where the data field has little memory (32 KB on older watches).
-        mMax = System.getSystemStats().totalMemory < 65536 ? 150 : 500;
+        mMax = 99;
         text = text.toString();
 
         // GPX: the lat and lon attributes of each point element. Route points are used if the file

@@ -136,3 +136,80 @@ function resetGoesBack(logger) {
     logger.debug("leg " + v.mLeg);
     return v.mLeg == 0 && v.mStartX == null;
 }
+
+// Start behind, reach waypoint 1, then waypoint 2, where the course turns right.
+function toSecondLeg() {
+    var v = navView();
+    at(v, 0, -500);
+    at(v, 0, -30);
+    at(v, 0, 500);
+    at(v, 0, 970);
+    return v;
+}
+
+(:test)
+function alertOnReach(logger) {
+    var v = toSecondLeg();
+    logger.debug("alert " + v.mAlert + " leg " + v.mLeg + " turn " + v.mAlertTurn);
+    return v.mAlert == 4 && v.mLeg == 2 && v.mAlertTurn > 1.0;
+}
+
+(:test)
+function alertCloses(logger) {
+    var v = toSecondLeg();
+    var before = v.mAlert;
+    for (var i = 0; i < 4; i++) {
+        v.compute(new FakeInfo());      // no location: the GPS dropped out
+    }
+    logger.debug("alert " + before + " then " + v.mAlert);
+    return before == 4 && v.mAlert == 0;
+}
+
+(:test)
+function silentStartPast(logger) {
+    var v = navView();
+    at(v, 0, 200);
+    logger.debug("leg " + v.mLeg + " alert " + v.mAlert);
+    return v.mLeg == 1 && v.mAlert == 0;
+}
+
+(:test)
+function startOnLineAlerts(logger) {
+    var v = navView();
+    at(v, 0, 10);
+    logger.debug("leg " + v.mLeg + " alert " + v.mAlert);
+    return v.mLeg == 1 && v.mAlert == 4;
+}
+
+(:test)
+function finishOnce(logger) {
+    var v = toSecondLeg();
+    at(v, 1000, 1000);
+    var first = v.mAlert == 4 && v.mAlertTurn == null && v.mDone;
+    for (var i = 0; i < 5; i++) {
+        at(v, 900, 1000);
+    }
+    at(v, 1000, 1000);
+    logger.debug("first " + first + " done " + v.mDone + " alert " + v.mAlert);
+    return first && v.mDone && v.mAlertTurn == null && v.mAlert == 0;
+}
+
+(:test)
+function finishPassedWide(logger) {
+    var v = toSecondLeg();
+    at(v, 990, 1100);
+    var before = v.mDone;
+    at(v, 1010, 1100);
+    logger.debug("done " + before + " then " + v.mDone);
+    return !before && v.mDone;
+}
+
+(:test)
+function resetClearsAlert(logger) {
+    var v = toSecondLeg();
+    at(v, 1000, 1000);
+    var before = v.mDone && v.mAlert > 0;
+    v.onTimerReset();
+    logger.debug("before " + before + " alert " + v.mAlert + " done " + v.mDone);
+    return before && v.mAlert == 0 && !v.mDone;
+}

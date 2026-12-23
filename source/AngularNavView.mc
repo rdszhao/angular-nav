@@ -4,6 +4,7 @@ using Toybox.Application;
 using Toybox.Math;
 using Toybox.Lang;
 using Toybox.Activity;
+using Toybox.Attention;
 
 // Angular navigation data field.
 //
@@ -27,10 +28,12 @@ class AngularNavView extends WatchUi.DataField {
     const C_RHUMB = 0xAAAAAA;
     const C_RHUMB_FILL = 0x555555;
     const C_ARROW = 0xFF5555;
+    const C_ALERT = 0xFFAA00;   // the full-screen waypoint view
 
     const NEAR_WP_M = 500.0;
     const ROUNDED_M = 30.0;     // moving this far back out from the closest point counts as rounding
     const SAFETY_M = 3218.7;    // 2 miles: passing and rounding only count this close to a waypoint
+    const ALERT_S = 4;          // seconds the full-screen waypoint view stays
     const RHUMB_DEG_PER_100M = 10.0;   // grey gauge: degrees per 100 m off the rhumb
     const RHUMB_MAX_DEG = 60.0;        // grey gauge: largest angle
 
@@ -48,6 +51,9 @@ class AngularNavView extends WatchUi.DataField {
     var mMinDist = 1.0e9;    // closest we have been to that waypoint
     var mStartX = null;      // where the activity started, metres east and north (null: not yet)
     var mStartY = 0.0;
+    var mDone = false;       // the finish has been reached
+    var mAlert = 0;          // seconds left of the full-screen waypoint view (0: not shown)
+    var mAlertTurn = null;   // the turn it shows, radians, right positive (null: the finish)
     var mHasFix = false;
     var mTargetRel = 0.0;    // bearing to the waypoint, relative to track
     var mRhumbRel = 0.0;     // grey gauge: distance off the rhumb as an angle (see compute)
@@ -125,6 +131,18 @@ class AngularNavView extends WatchUi.DataField {
         mLeg = 0;
         mMinDist = 1.0e9;
         mStartX = null;
+        mDone = false;
+        mAlert = 0;
+    }
+
+    // A waypoint has just been reached: one long buzz and the full-screen view. turn is the way to
+    // the new waypoint relative to the track, or null at the finish.
+    function raiseAlert(turn) {
+        mAlert = ALERT_S;
+        mAlertTurn = turn;
+        if (Attention has :vibrate && Attention has :VibeProfile) {
+            Attention.vibrate([ new Attention.VibeProfile(100, 1500) ]);
+        }
     }
 
     function onTimerLap() {
@@ -140,6 +158,9 @@ class AngularNavView extends WatchUi.DataField {
 
     // Called once a second with the current activity data.
     function compute(info) {
+        if (mAlert > 0) {
+            mAlert = mAlert - 1;    // before anything can return early, so the view always closes
+        }
         mSpeed = (info has :currentSpeed ? info.currentSpeed : null);
         mAvgSpeed = (info has :averageSpeed ? info.averageSpeed : null);
         mHeartRate = (info has :currentHeartRate ? info.currentHeartRate : null);
@@ -174,7 +195,9 @@ class AngularNavView extends WatchUi.DataField {
         // the start with the activity open) and while paused, the field keeps pointing at the
         // waypoint it was heading for.
         var running = (info has :timerState ? info.timerState : null) == Activity.TIMER_STATE_ON;
-        if (running && mStartX == null) {
+        var first = running && mStartX == null;
+        var reached = false;
+        if (first) {
             mStartX = x;
             mStartY = y;
         }
@@ -199,6 +222,8 @@ class AngularNavView extends WatchUi.DataField {
             if (d < mArriveRadius || d < SAFETY_M && (inC < 0 ||
                     (inC + Math.cos(toB - outB) < 0 &&
                     d > mMinDist + ROUNDED_M))) {
+                // starting out past a waypoint is not reaching it: move on without the alert
+                reached = !first || d < mArriveRadius;
                 mLeg = mLeg + 1;
                 mMinDist = 1.0e9;
             } else {
@@ -218,6 +243,8 @@ class AngularNavView extends WatchUi.DataField {
             rhumb = Math.atan2(tx - mStartX, ty - mStartY);
         }
         mDist = hyp(tx - x, ty - y);
+        var finished = running && mLeg == last && !mDone && (mDist < mArriveRadius ||
+                mDist < SAFETY_M && Math.cos(toTarget - rhumb) < 0);
 
         // Track over the water. Below walking pace GPS track is noise, so fall back to the
         // compass, and failing that keep the last good value. A track of exactly 0 is treated as
@@ -241,6 +268,12 @@ class AngularNavView extends WatchUi.DataField {
         var track = mHaveTrack ? Math.atan2(mTrackX, mTrackY) : rhumb;
 
         mTargetRel = norm(toTarget - track);
+        if (finished) {
+            mDone = true;
+            raiseAlert(null);
+        } else if (reached) {
+            raiseAlert(mTargetRel);
+        }
         var off = norm(toTarget - rhumb);
         // The grey line is a position gauge, not a direction (owner's choice, 2026-12-11): your
         // distance off the rhumb, drawn from straight up on the side the rhumb lies, at
@@ -335,7 +368,51 @@ class AngularNavView extends WatchUi.DataField {
         }
     }
 
+    // The full-screen view when a waypoint is reached: the number of the next one, and the side it
+    // lies on. Solid colour, so it cannot be taken for the normal screen.
+    function drawAlert(dc) {
+        var mid = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var left = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.setColor(C_BLACK, MONO ? C_WHITE : C_ALERT);
+        dc.clear();
+        if (mAlertTurn == null) {
+            dc.drawText(cx, cy, Graphics.FONT_LARGE, "FINISH", mid);
+            return;
+        }
+        // A big number with a smaller "/12": the number fonts have digits only on some watches.
+        var num = (mLeg + 1).format("%d");
+        var of = "/" + mCourse.mX.size();
+        var ofFont = Graphics.FONT_LARGE;
+        var wOf = dc.getTextWidthInPixels(of, ofFont);
+        var room = 2 * chord(rad * 0.62);
+        var font = Graphics.FONT_NUMBER_HOT;
+        if (dc.getTextWidthInPixels(num, font) + wOf > room) {
+            font = Graphics.FONT_NUMBER_MEDIUM;
+        }
+        if (dc.getTextWidthInPixels(num, font) + wOf > room) {
+            font = ofFont;
+        }
+        var wN = dc.getTextWidthInPixels(num, font);
+        var x = cx - (wN + wOf) / 2;
+        var y = cy - rad * 0.42;
+        dc.drawText(x, y, font, num, left);
+        dc.drawText(x + wN, y, ofFont, of, left);
+
+        // a triangle pointing to the side of the turn, and the side in words
+        var side = absf(mAlertTurn) < 0.1745 ? 0 : (mAlertTurn > 0 ? 1 : -1);     // 10 degrees
+        var t = rad * 0.22;
+        y = cy + rad * 0.14;
+        dc.fillPolygon(side == 0
+            ? [ [cx, y - t], [cx + t, y + t * 0.8], [cx - t, y + t * 0.8] ]
+            : [ [cx + side * t, y], [cx - side * t * 0.8, y - t], [cx - side * t * 0.8, y + t] ]);
+        dc.drawText(cx, cy + rad * 0.6, Graphics.FONT_LARGE, side == 0 ? "straight" : (side > 0 ? "right" : "left"), mid);
+    }
+
     function onUpdate(dc) {
+        if (mAlert > 0) {
+            drawAlert(dc);
+            return;
+        }
         var ringW = (rad * 0.108).toNumber();      // 15 px on the 7X
         var inner = rad - ringW;
 

@@ -51,7 +51,8 @@ A finish screen with total time, an alert setting, a 100 m warning, a tone, and 
 - If several waypoints pass in one update, there is one buzz and the screen shows the last number.
 - A start past waypoint 1 changes the target without an alert only if it occurs on the first fix
   after Start, because nothing was reached on the water.
-- The finish counts within `arriveRadius`, or when passed within the safety line. The field then
+- The finish counts within `arriveRadius`, or when passed within 200 m (changed in review from the
+  2-mile safety line: a wide pass showed FINISH early and left the real finish silent). The field then
   keeps pointing at the finish, as it does today.
 - A turn under 10 degrees shows "straight" in place of a side.
 - Where "12/34" does not fit on the nav row, the badge shows only "12".

@@ -57,7 +57,8 @@ Straight up is the paddler's **track over the water**; every angle is 1:1 with t
   "/12" on a small screen, measured with the widest texts so the layout never changes on the water.
 - **Waypoint reached** (owner, 2026-12-22): one long buzz (no tone) and `drawAlert` for 4 seconds
   (`ALERT_S`): solid orange with the next number, a triangle and "right", "left" or "straight" (under
-  10 degrees). No degrees. At the finish the same buzz and "FINISH", once per activity (`mDone`).
+  10 degrees). No degrees. At the finish the same buzz and "FINISH", once per activity (`mDone`):
+  within `arriveRadius`, or passed within 200 m (`FINISH_M`), so going wide does not use it up.
 - **Background** (setting, owner, 2026-12-22): 0 = white, the default, for harsh sun; 1 = black.
   `setTheme` sets all the colours. Outlines are drawn in the background colour.
 - **Units** (setting): 0 = same as the watch (its distance setting: metric or statute, default),

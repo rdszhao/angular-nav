@@ -119,7 +119,9 @@ You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal de
 
 The field keeps at most 99 waypoints, so the number always fits two digits. A longer course is
 thinned (every other point is dropped) and the course maker tells you. Courses from the course
-maker are usually a few dozen waypoints.
+maker are usually a few dozen waypoints. Older and smaller watches (fenix 6, Forerunner 55, Instinct 2
+and others) have little memory: keep the course text under about 3,500 characters there (about 175
+points), or the field cannot load it.
 
 ## Development
 

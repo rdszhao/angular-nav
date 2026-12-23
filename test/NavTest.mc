@@ -245,3 +245,31 @@ function inkIsNeverBackground(logger) {
     }
     return true;
 }
+
+// Level with the finish but 800 m wide of it is not finishing; arriving there afterwards is.
+(:test)
+function finishNotFarWide(logger) {
+    var v = toSecondLeg();
+    at(v, 990, 1800);
+    at(v, 1010, 1800);
+    var early = v.mDone;
+    at(v, 1000, 1000);
+    logger.debug("early " + early + " done " + v.mDone + " alert " + v.mAlert);
+    return !early && v.mDone && v.mAlert == 4;
+}
+
+// A short last leg, 3 km north then 300 m west, approached 600 m wide on the far side.
+(:test)
+function finishNotOnShortLastLeg(logger) {
+    var v = navView();
+    v.mCourse.mX = [0.0, 0.0, -300.0];
+    v.mCourse.mY = [0.0, 3000.0, 3000.0];
+    at(v, 0, 0);
+    at(v, -600, 2900);
+    at(v, -600, 3010);
+    var early = v.mDone;
+    var leg = v.mLeg;
+    at(v, -300, 3000);
+    logger.debug("early " + early + " leg " + leg + " done " + v.mDone);
+    return leg == 2 && !early && v.mDone && v.mAlertTurn == null;
+}

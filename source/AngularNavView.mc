@@ -23,6 +23,7 @@ class AngularNavView extends WatchUi.DataField {
     const NEAR_WP_M = 500.0;
     const ROUNDED_M = 30.0;     // moving this far back out from the closest point counts as rounding
     const SAFETY_M = 3218.7;    // 2 miles: passing and rounding only count this close to a waypoint
+    const FINISH_M = 200.0;     // the finish counts as passed only this close to it
     const ALERT_S = 4;          // seconds the full-screen waypoint view stays
     const RHUMB_DEG_PER_100M = 10.0;   // grey gauge: degrees per 100 m off the rhumb
     const RHUMB_MAX_DEG = 60.0;        // grey gauge: largest angle
@@ -260,8 +261,10 @@ class AngularNavView extends WatchUi.DataField {
             rhumb = Math.atan2(tx - mStartX, ty - mStartY);
         }
         mDist = hyp(tx - x, ty - y);
+        // The finish has no next waypoint to move on to, so passing it wide must not use up its alert:
+        // it only counts close by.
         var finished = running && mLeg == last && !mDone && (mDist < mArriveRadius ||
-                mDist < SAFETY_M && Math.cos(toTarget - rhumb) < 0);
+                mDist < FINISH_M && Math.cos(toTarget - rhumb) < 0);
 
         // Track over the water. Below walking pace GPS track is noise, so fall back to the
         // compass, and failing that keep the last good value. A track of exactly 0 is treated as

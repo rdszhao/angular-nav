@@ -23,7 +23,7 @@ function fillGap(v, dc, a0, a1, r, color) {
     dc.fillPolygon(pts);
 }
 
-// The rhumb gauge: a solid grey line with a black outline.
+// The rhumb gauge: a solid grey line with an outline.
 function rhumbLine(v, dc, a, r1, halfW) {
-    v.outlinedBar(dc, a, 0, r1, halfW, AngularNavView.C_RHUMB);
+    v.outlinedBar(dc, a, 0, r1, halfW, v.mRhumbC);
 }

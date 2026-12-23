@@ -10,6 +10,10 @@
     <string id="unitsStatute">mph and feet</string>
     <string id="unitsNautical">knots and nautical miles</string>
 
+    <string id="backgroundTitle">Background</string>
+    <string id="backgroundWhite">White (best in sun)</string>
+    <string id="backgroundBlack">Black</string>
+
     <string id="slotCountTitle">Number of data fields</string>
     <string id="count0">None</string>
     <string id="count1">1</string>

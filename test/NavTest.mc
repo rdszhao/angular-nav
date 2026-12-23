@@ -213,3 +213,35 @@ function resetClearsAlert(logger) {
     logger.debug("before " + before + " alert " + v.mAlert + " done " + v.mDone);
     return before && v.mAlert == 0 && !v.mDone;
 }
+
+(:test)
+function whiteBackgroundByDefault(logger) {
+    var v = navView();
+    logger.debug("paper " + v.mBg + " ink " + v.mFg);
+    return v.mBg == 0xFFFFFF && v.mFg == 0x000000;
+}
+
+(:test)
+function blackBackground(logger) {
+    var v = navView();
+    v.setTheme(1);
+    logger.debug("paper " + v.mBg + " ink " + v.mFg);
+    return v.mBg == 0x000000 && v.mFg == 0xFFFFFF;
+}
+
+// Black-and-white watches: everything that is not background is drawn in the text colour.
+(:test)
+function inkIsNeverBackground(logger) {
+    var v = navView();
+    for (var t = 0; t < 2; t++) {
+        v.setTheme(t);
+        var all = [ v.mFg, v.mTrackC, v.mTargetC, v.mRhumbC, v.mArrowC, v.mTickMinor, v.mTargetText ];
+        for (var i = 0; i < all.size(); i++) {
+            if (v.ink(all[i]) == v.mBg || MONO && v.ink(all[i]) != v.mFg) {
+                logger.debug("theme " + t + " colour " + i);
+                return false;
+            }
+        }
+    }
+    return true;
+}

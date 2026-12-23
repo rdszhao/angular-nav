@@ -13,6 +13,12 @@
             <listEntry value="2">@Strings.unitsNautical</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.background" title="@Strings.backgroundTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.backgroundWhite</listEntry>
+            <listEntry value="1">@Strings.backgroundBlack</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.slotCount" title="@Strings.slotCountTitle">
         <settingConfig type="list">
             <listEntry value="0">@Strings.count0</listEntry>

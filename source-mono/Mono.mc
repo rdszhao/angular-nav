@@ -8,9 +8,9 @@ const MONO = true;
 // gauge.
 function fillGap(v, dc, a0, a1, r, color) {
     var span = a1 - a0;
-    var hatch = color == AngularNavView.C_TARGET_FILL;
+    var hatch = color == v.mTargetFill;
     var n = (absf(span) / (hatch ? 0.12 : 0.1)).toNumber();
-    dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+    dc.setColor(v.mFg, Graphics.COLOR_TRANSPARENT);
     for (var i = 1; i <= n; i++) {
         var a = a0 + span * i / (n + 1);
         var s = r * Math.sin(a);
@@ -25,11 +25,11 @@ function fillGap(v, dc, a0, a1, r, color) {
     }
 }
 
-// The rhumb gauge: a dashed white line with a black outline.
+// The rhumb gauge: a dashed line with an outline.
 function rhumbLine(v, dc, a, r1, halfW) {
     var r0 = v.rad * 0.25;
     var dash = (r1 - r0) / 7.0;
     for (var i = 0; i < 7; i += 2) {
-        v.outlinedBar(dc, a, r0 + dash * i, r0 + dash * (i + 1), halfW, Graphics.COLOR_WHITE);
+        v.outlinedBar(dc, a, r0 + dash * i, r0 + dash * (i + 1), halfW, v.mFg);
     }
 }

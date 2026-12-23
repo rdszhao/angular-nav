@@ -130,13 +130,11 @@ class Field:
             else:
                 self.tx, self.ty, self.have_track = sx, sy, True
         trk = math.atan2(self.tx, self.ty) if self.have_track else rhumb
-        nxt = norm(brg(target, WP[self.leg + 1]) - trk) if self.leg < last else None
         return {
             "leg": self.leg,
             "target_rel": norm(to_target - trk),
             # grey gauge: distance off the rhumb, 10 degrees per 100 m up to 60, on the rhumb's side
             "rhumb_rel": math.radians(max(-60.0, min(60.0, dist(pos, target) * math.sin(norm(to_target - rhumb)) * 0.1))),
-            "next_rel": nxt,
             "dist": dist(pos, target),
             "track": trk,
         }

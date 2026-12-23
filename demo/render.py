@@ -112,17 +112,11 @@ def draw_watch(st, k):
         dist_txt = f"{m / 1000:.1f}" if m >= 1000 else str(int(m / 10) * 10)
         wa = d.textlength(angle, font=f_big) / k
         wd = d.textlength(dist_txt, font=f_small) / k
-        arrow_w, gap = 14, 14
-        x = cx - (wa + gap + arrow_w + 4 + wd) / 2
+        gap = 14
+        x = cx - (wa + gap + wd) / 2
         d.text((x * k, y * k), angle, font=f_big, fill=ORANGE, anchor="lm")
         x += wa + gap
         tone = ORANGE if m < 500 else GREY
-        if st["next_rel"] is not None:
-            a = st["next_rel"]; sn, cs = math.sin(a), math.cos(a)
-            ax = x + arrow_w / 2
-            shape = [(0, 7), (5, 1), (1.5, 1), (1.5, -7), (-1.5, -7), (-1.5, 1), (-5, 1)]
-            d.polygon([((ax + px * cs + py * sn) * k, (y + px * sn - py * cs) * k) for px, py in shape], fill=tone)
-        x += arrow_w + 4
         d.text((x * k, y * k), dist_txt, font=f_small, fill=tone, anchor="lm")
         # three data fields: speed, lap time, heart rate
         fn = barlow(41 * k)

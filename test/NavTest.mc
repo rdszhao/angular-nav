@@ -235,7 +235,7 @@ function inkIsNeverBackground(logger) {
     var v = navView();
     for (var t = 0; t < 2; t++) {
         v.setTheme(t);
-        var all = [ v.mFg, v.mTrackC, v.mTargetC, v.mRhumbC, v.mArrowC, v.mTickMinor, v.mTargetText ];
+        var all = [ v.mFg, v.mTrackC, v.mTargetC, v.mRhumbC, v.mArrowC, v.mTargetText ];
         for (var i = 0; i < all.size(); i++) {
             if (v.ink(all[i]) == v.mBg || MONO && v.ink(all[i]) != v.mFg) {
                 logger.debug("theme " + t + " colour " + i);

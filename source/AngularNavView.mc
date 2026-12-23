@@ -43,10 +43,9 @@ class AngularNavView extends WatchUi.DataField {
     var mTargetC;
     var mTargetText;    // the target colour for text: darker on white
     var mTargetFill;
-    var mRhumbC;
+    var mRhumbC;        // the gauge and the shorter ticks
     var mRhumbFill;
     var mArrowC;
-    var mTickMinor;
 
     // navigation state
     var mLeg = 0;            // index of the waypoint we are heading for (0 is waypoint 1)
@@ -141,7 +140,6 @@ class AngularNavView extends WatchUi.DataField {
         mRhumbC = black ? 0xAAAAAA : 0x555555;
         mRhumbFill = black ? 0x555555 : 0xAAAAAA;
         mArrowC = black ? 0xFF5555 : 0xAA0000;
-        mTickMinor = black ? 0xAAAAAA : 0x555555;
     }
 
     // Back to the start of the course.
@@ -158,7 +156,7 @@ class AngularNavView extends WatchUi.DataField {
     function raiseAlert(turn) {
         mAlert = ALERT_S;
         mAlertTurn = turn;
-        if (Attention has :vibrate && Attention has :VibeProfile) {
+        if (Attention has :vibrate) {
             Attention.vibrate([ new Attention.VibeProfile(100, 1500) ]);
         }
     }
@@ -184,8 +182,9 @@ class AngularNavView extends WatchUi.DataField {
         mHeartRate = (info has :currentHeartRate ? info.currentHeartRate : null);
         mDistance = (info has :elapsedDistance ? info.elapsedDistance : null);
         mCadence = (info has :currentCadence ? info.currentCadence : null);
-        if ((info has :timerTime ? info.timerTime : null) != null) {
-            mTimer = (info has :timerTime ? info.timerTime : null);
+        var time = (info has :timerTime ? info.timerTime : null);
+        if (time != null) {
+            mTimer = time;
         }
         if (mLapPending) {
             mLapStart = mTimer;
@@ -345,11 +344,22 @@ class AngularNavView extends WatchUi.DataField {
         var y0 = cy - r0 * c;
         var x1 = cx + r1 * s;
         var y1 = cy - r1 * c;
-        dc.setColor(ink(color), Graphics.COLOR_TRANSPARENT);
+        pen(dc, color);
         dc.fillPolygon([ [x0 - ox, y0 - oy], [x1 - ox, y1 - oy], [x1 + ox, y1 + oy], [x0 + ox, y0 + oy] ]);
     }
 
-    // A bar with a black outline.
+    // Draw in a colour from here on. (A function because the full call takes more code each time.)
+    function pen(dc, color) {
+        dc.setColor(ink(color), Graphics.COLOR_TRANSPARENT);
+    }
+
+    // A filled triangle. The triangles go through here because the point arrays take a lot of code.
+    function tri(dc, color, x0, y0, x1, y1, x2, y2) {
+        pen(dc, color);
+        dc.fillPolygon([ [x0, y0], [x1, y1], [x2, y2] ]);
+    }
+
+    // A bar with an outline in the background colour.
     function outlinedBar(dc, a, r0, r1, halfW, color) {
         bar(dc, a, r0, r1 + outW, halfW + outW, mBg);
         bar(dc, a, r0, r1, halfW, color);
@@ -406,13 +416,9 @@ class AngularNavView extends WatchUi.DataField {
         var of = "/" + mCourse.mX.size();
         var ofFont = Graphics.FONT_LARGE;
         var wOf = dc.getTextWidthInPixels(of, ofFont);
-        var room = 2 * chord(rad * 0.62);
         var font = Graphics.FONT_NUMBER_HOT;
-        if (dc.getTextWidthInPixels(num, font) + wOf > room) {
+        if (dc.getTextWidthInPixels(num, font) + wOf > 1.55 * rad) {     // the dial's width up there
             font = Graphics.FONT_NUMBER_MEDIUM;
-        }
-        if (dc.getTextWidthInPixels(num, font) + wOf > room) {
-            font = ofFont;
         }
         var wN = dc.getTextWidthInPixels(num, font);
         var x = cx - (wN + wOf) / 2;
@@ -424,9 +430,13 @@ class AngularNavView extends WatchUi.DataField {
         var side = absf(mAlertTurn) < 0.1745 ? 0 : (mAlertTurn > 0 ? 1 : -1);     // 10 degrees
         var t = rad * 0.22;
         y = cy + rad * 0.14;
-        dc.fillPolygon(side == 0
-            ? [ [cx, y - t], [cx + t, y + t * 0.8], [cx - t, y + t * 0.8] ]
-            : [ [cx + side * t, y], [cx - side * t * 0.8, y - t], [cx - side * t * 0.8, y + t] ]);
+        var dark = MONO ? mBg : C_BLACK;
+        if (side == 0) {
+            tri(dc, dark, cx, y - t, cx + t, y + t * 0.8, cx - t, y + t * 0.8);
+        } else {
+            var back = cx - side * t * 0.8;
+            tri(dc, dark, cx + side * t, y, back, y - t, back, y + t);
+        }
         dc.drawText(cx, cy + rad * 0.6, Graphics.FONT_LARGE, side == 0 ? "straight" : (side > 0 ? "right" : "left"), mid);
     }
 
@@ -444,8 +454,8 @@ class AngularNavView extends WatchUi.DataField {
         // Scale across the top half, down to the horizontal: grey ticks every 10 degrees, longer
         // and stronger every 30. No band behind them (owner's choice); the icons sit in the same
         // outer zone.
-        var pen = (3 * k + 0.5).toNumber();
-        dc.setPenWidth(pen < 1 ? 1 : pen);
+        var tickW = (3 * k + 0.5).toNumber();
+        dc.setPenWidth(tickW < 1 ? 1 : tickW);
         var r0 = rad - 2 * k;
         for (var deg = -90; deg <= 90; deg += 10) {
             var ta = deg * Math.PI / 180.0;
@@ -453,7 +463,7 @@ class AngularNavView extends WatchUi.DataField {
             var tc = Math.cos(ta);
             var major = deg % 30 == 0;
             var r1 = r0 - (major ? ringW * 0.64 : ringW * 0.36);
-            dc.setColor(ink(major ? mFg : mTickMinor), Graphics.COLOR_TRANSPARENT);
+            pen(dc, major ? mFg : mRhumbC);
             dc.drawLine(cx + r0 * ts, cy - r0 * tc, cx + r1 * ts, cy - r1 * tc);
         }
         dc.setPenWidth(1);
@@ -487,10 +497,11 @@ class AngularNavView extends WatchUi.DataField {
 
         // Track line, always straight up, and its triangle icon.
         outlinedBar(dc, 0, 0, lineEnd, lineHalf, mTrackC);
-        dc.setColor(mBg, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([ [cx, cy - rad], [cx - 9 * k, cy - rad + ringW], [cx + 9 * k, cy - rad + ringW] ]);
-        dc.setColor(ink(mTrackC), Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([ [cx, cy - rad + 5 * k], [cx - 5 * k, cy - rad + ringW - 2 * k], [cx + 5 * k, cy - rad + ringW - 2 * k] ]);
+        var top = cy - rad;
+        var foot = top + ringW;
+        tri(dc, mBg, cx, top, cx - 9 * k, foot, cx + 9 * k, foot);
+        foot -= 2 * k;
+        tri(dc, mTrackC, cx, top + 5 * k, cx - 5 * k, foot, cx + 5 * k, foot);
 
         if (mHasFix) {
             // Target bullseye, drawn over the track icon when they coincide. The disc fills the
@@ -498,25 +509,23 @@ class AngularNavView extends WatchUi.DataField {
             var bx = px(mTargetRel, rad - ringW / 2.0);
             var by = py(mTargetRel, rad - ringW / 2.0);
             var br = ringW / 2;
-            dc.setColor(mBg, Graphics.COLOR_TRANSPARENT);
+            pen(dc, mBg);
             dc.fillCircle(bx, by, br + outW);
-            dc.setColor(ink(mTargetC), Graphics.COLOR_TRANSPARENT);
+            pen(dc, mTargetC);
             dc.fillCircle(bx, by, br);
-            dc.setColor(mBg, Graphics.COLOR_TRANSPARENT);
+            pen(dc, mBg);
             dc.fillCircle(bx, by, 2 * k < 1 ? 1 : 2 * k);
         }
 
-        // Arrow at the centre: black outline, then two halves so the notch stays open.
+        // Arrow at the centre: outline, then two halves so the notch stays open.
         var s = rad / 260.0;
         var tipY = cy - 38 * s;
         var baseY = cy + 30 * s;
-        var notchY = cy + 14 * s;
-        var halfBase = 30 * s;
-        dc.setColor(mBg, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([ [cx, tipY - 4 * k], [cx - halfBase - 3 * k, baseY + 2 * k], [cx + halfBase + 3 * k, baseY + 2 * k] ]);
-        dc.setColor(ink(mArrowC), Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([ [cx, tipY], [cx - halfBase, baseY], [cx, notchY] ]);
-        dc.fillPolygon([ [cx, tipY], [cx + halfBase, baseY], [cx, notchY] ]);
+        var side = 30 * s + 3 * k;
+        tri(dc, mBg, cx, tipY - 4 * k, cx - side, baseY + 2 * k, cx + side, baseY + 2 * k);
+        for (side = -30 * s; side < 31 * s; side += 60 * s) {
+            tri(dc, mArrowC, cx, tipY, cx + side, baseY, cx, cy + 14 * s);
+        }
 
         drawNavRow(dc);
         drawSlots(dc);
@@ -527,7 +536,7 @@ class AngularNavView extends WatchUi.DataField {
         var y = cy + rad * 0.235;
         var mid = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         if (!mHasFix) {
-            dc.setColor(mFg, Graphics.COLOR_TRANSPARENT);
+            pen(dc, mFg);
             dc.drawText(cx, y, Graphics.FONT_SMALL, mCourse.isValid() ? "NO GPS" : "NO COURSE", mid);
             return;
         }
@@ -550,13 +559,11 @@ class AngularNavView extends WatchUi.DataField {
         // and the number of waypoints is left out when there is no room even in the smaller one.
         // Measured with the widest texts the row can show, so the layout does not change on the
         // water.
-        var fits = navFits(dc, edge - gap, total, bigFont, smallFont);
-        if (!fits) {
+        if (!navFits(dc, edge - gap, total, bigFont, smallFont)) {
             smallFont = Graphics.FONT_TINY;
-            fits = navFits(dc, edge - gap, total, bigFont, smallFont);
-        }
-        if (!fits) {
-            wpText = (mLeg + 1).format("%d");
+            if (!navFits(dc, edge - gap, total, bigFont, smallFont)) {
+                wpText = (mLeg + 1).format("%d");
+            }
         }
         var wA = dc.getTextWidthInPixels(angleText, bigFont);
         var wD = dc.getTextWidthInPixels(distText, smallFont);
@@ -577,10 +584,10 @@ class AngularNavView extends WatchUi.DataField {
         }
 
         var left = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.setColor(ink(mTargetText), Graphics.COLOR_TRANSPARENT);
+        pen(dc, mTargetText);
         dc.drawText(cx, y, smallFont, wpText, mid);
         // black on white: the angle is the number read most, and orange is weak on white in sun
-        dc.setColor(mBg == C_WHITE ? mFg : ink(mTargetText), Graphics.COLOR_TRANSPARENT);
+        pen(dc, mBg == C_WHITE ? mFg : mTargetText);
         dc.drawText(angleX, y, bigFont, angleText, left);
 
         var near = mDist < NEAR_WP_M;
@@ -588,11 +595,11 @@ class AngularNavView extends WatchUi.DataField {
         if (MONO && near) {
             // no orange on black-and-white screens: show the distance inverted instead
             var fh = dc.getFontHeight(smallFont);
-            dc.setColor(mFg, Graphics.COLOR_TRANSPARENT);
+            pen(dc, mFg);
             dc.fillRoundedRectangle(x - 2, y - fh / 2, wD + unitGap + wU + 4, fh, 3);
-            dc.setColor(mBg, Graphics.COLOR_TRANSPARENT);
+            pen(dc, mBg);
         } else {
-            dc.setColor(ink(tone), Graphics.COLOR_TRANSPARENT);
+            pen(dc, tone);
         }
         dc.drawText(x, y, smallFont, distText, left);
         // tiny units marker after the distance, a little low so it sits near the baseline
@@ -622,7 +629,7 @@ class AngularNavView extends WatchUi.DataField {
             return;
         }
         var mid = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.setColor(mFg, Graphics.COLOR_TRANSPARENT);
+        pen(dc, mFg);
         var a = slotText(mSlots[0]);
         if (n == 1) {
             var f1 = fitFont(dc, a, null, 0, 0.60,

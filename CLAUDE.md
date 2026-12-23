@@ -44,23 +44,25 @@ Straight up is the paddler's **track over the water**; every angle is 1:1 with t
 - **Fills** (owner, 2026-12-11): each gap between neighbouring lines takes the colour of the line
   farther from the track (blue, grey, orange reads: blue line, grey fill, grey line, orange fill,
   orange line). Fills stop at the inside of the scale; the lines run out to their icons.
-- **Scale**: grey ticks every 10 degrees across the top half, longer and lighter every 30,
+- **Scale**: grey ticks every 10 degrees across the top half, longer and stronger every 30,
   including 90 left and right. No band behind them (owner removed it, 2026-12-11).
-- **Red arrow** with a notch at the centre; lines and arrow have black outlines.
-- **Nav row**: approach angle (orange, `FONT_SMALL`), an orange **waypoint badge** centred on the
-  screen, a small arrow along the heading after the next waypoint, then the distance (`FONT_TINY`)
-  with a tiny unit (`FONT_XTINY`: m, km, ft, mi, NM; owner, 2026-12-19). The angle is anchored to
-  the screen's left edge at that row and the arrow, distance and unit to the right edge, so
-  neither shifts as the other changes (on a screen too small for that they sit against the
-  badge). Arrow and distance are grey, orange under 500 m. No arrow on the last leg. The badge (owner,
-  2026-12-19) holds the number of the waypoint being approached, numbered as the course maker does
-  (the first course point is 1, so the first target is 2): black `FONT_TINY` digits on an orange box
-  as tall as the angle's digits and centred on them (vertical position from the font ascent and
-  height, so it follows each watch's fonts; small measured nudges in `drawNavRow`, checked to within
-  1 px on ten watches). White box on black-and-white watches.
+- **Red arrow** with a notch at the centre; lines and arrow have outlines in the background colour.
+- **Nav row** (owner, 2026-12-22): approach angle (`FONT_SMALL`; orange on black, black on white),
+  the **waypoint number** centred on the screen as plain orange text ("3/12": the waypoint being
+  approached and the number of waypoints, numbered as the course maker does, the first is 1), then the
+  distance with a tiny unit (`FONT_XTINY`: m, km, ft, mi, NM), orange under 500 m. No box behind the
+  number (owner: hard to read) and no small arrow (owner: not evident). The angle is anchored to the
+  screen's left edge at that row and the distance to the right edge, so neither shifts as the other
+  changes. `navFits` picks `FONT_SMALL` or `FONT_TINY` for the number and the distance, and drops
+  "/12" on a small screen, measured with the widest texts so the layout never changes on the water.
+- **Waypoint reached** (owner, 2026-12-22): one long buzz (no tone) and `drawAlert` for 4 seconds
+  (`ALERT_S`): solid orange with the next number, a triangle and "right", "left" or "straight" (under
+  10 degrees). No degrees. At the finish the same buzz and "FINISH", once per activity (`mDone`).
+- **Background** (setting, owner, 2026-12-22): 0 = white, the default, for harsh sun; 1 = black.
+  `setTheme` sets all the colours. Outlines are drawn in the background colour.
 - **Units** (setting): 0 = same as the watch (its distance setting: metric or statute, default),
   3 = metric, 1 = statute, 2 = nautical. The unit beside the distance follows it.
-- **Data fields**: 0 to 3 white numbers, no labels (3 = two side by side and one below; 2 = side by
+- **Data fields**: 0 to 3 numbers in the text colour, no labels (3 = two side by side and one below; 2 = side by
   side, larger; 1 = large). `fitFont` steps fonts down when a value would touch its neighbour or
   the round edge (e.g. lap time over an hour). Values are setting ids 1 to 11 (list in
   `properties.xml`). Lap speed (11, added 2026-12-15) is distance over timer time since the last
@@ -70,8 +72,8 @@ Straight up is the paddler's **track over the water**; every angle is 1:1 with t
   are **out of date** for the band (removed) and the grey line (now a position gauge).
 
 **Black-and-white watches** (Instinct models, Descent G1; owner asked to include them): all colours
-draw white; target line heavier; rhumb gauge dashed; approach fill hatched; gauge fill dotted;
-distance under 500 m shown inverted. On watches with a subscreen (the Instinct's small round
+draw in the text colour (white on black, or black on white); target line heavier; rhumb gauge dashed; approach fill hatched; gauge fill dotted;
+distance under 500 m shown inverted; the waypoint view inverts the screen. On watches with a subscreen (the Instinct's small round
 window) the dial moves down and shrinks to stay clear of it (`getSubscreen()` in `onLayout`). This is
 a compile-time choice: `MONO` and the drawing differences live in `source-color/Mono.mc` and
 `source-mono/Mono.mc`, picked per device in `monkey.jungle`.
@@ -83,12 +85,15 @@ the dial as a circle inside the rectangle.
 
 - **Every course point is a waypoint** (owner, 2026-12-11: they set their own ideal line), except a
   point under 10 m from the previous one (the last point is re-added if over 1 m away). At **99** kept
-  points (owner, 2026-12-19: the badge shows two digits) every other one is dropped and the spacing
+  points (owner, 2026-12-19: the number shows two digits) every other one is dropped and the spacing
   doubles, on every watch. GPX **track points** (a recorded track) are first cut to their
   corners (Douglas-Peucker, 25 m); route points and GPX waypoints all count.
 - Waypoints **only advance while the timer runs** (`timerState == TIMER_STATE_ON`; owner: opening
   the activity on the drive to the start must not skip anything). Each activity starts at
-  waypoint 1. A settings change re-reads the course only if its text changed, so progress survives.
+  waypoint 1 (`mLeg` 0; owner, 2026-12-22: they often start behind the course). Until it is reached,
+  the rhumb runs from where Start was pressed (`mStartX`). Waypoint 1 has no leg before it, so it is
+  passed when you are on the course side of the line square to the first leg. Starting out past it
+  moves on to 2 with no buzz. A settings change re-reads the course only if its text changed, so progress survives.
 - A waypoint is reached within `arriveRadius` (40 m), **passed** when you cross the line square to
   the leg at it, or **rounded** when you are on the next leg's side of the line halving the angle
   and 30 m back out from your closest approach (sharp turns cut wide). Passing and rounding only
@@ -112,6 +117,10 @@ the dial as a circle inside the rectangle.
   is scanned in 256-character windows (no whole-text copies, no per-character objects); no
   allocation in `compute()`. Measured: fenix 6 with a 150-point course 21.8/28.4 KB; Instinct 2 with
   60 points 22.0/28.4 KB; fenix 7X with a 14,000-character course 24.3/252 KB.
+- Re-measured 2026-12-22, peak while drawing wide fills with 98 points: fenix 6 26,872 of
+  29,120 bytes; Forerunner 55 26,512; Instinct 2 26,456. Wide fills are drawn in slices
+  (`fillGap`) because one polygon took over 2 KB. The longest plain list that loads on a fenix 6 is
+  about 175 points (3,500 characters); it was about 200 before the sunlight look and the alert.
 - A course must still fit in memory as text: a 16,000-character course will not load on a 28 KB
   watch. Course-maker courses (a few thousand characters) fit; the page notes above 99 waypoints.
 
@@ -188,6 +197,11 @@ names the active one (9.3.1 at the time of writing).
     ./release.sh    # the store package bin/AngularNav.iq (see "Store releases")
     open "$SDK/bin/ConnectIQ.app"; "$SDK/bin/monkeydo" bin/AngularNav.prg fenix7x
 
+Unit tests of the navigation (`test/NavTest.mc`, built only by `test.jungle`), with the simulator open:
+
+    "$SDK/bin/monkeyc" -t -d fenix7x -f test.jungle -o bin/test.prg -y developer_key.der -w
+    "$SDK/bin/monkeydo" bin/test.prg fenix7x -t
+
 Simulator tips: put a test course into `resources/settings/properties.xml` in a **copy** of the
 project, not the real one. File > Reset All App Data clears stored settings (they otherwise survive
 rebuilds), and the first load after a new build can show the old settings. Simulation > Activity
@@ -226,6 +240,8 @@ the first run.
 
 ## Open items
 
+- **On a real watch, for the 2026-12-22 changes:** how strong the buzz feels while paddling, and the
+  white and black looks side by side in full sun. The simulator can show neither.
 - **Not re-checked after the memory refactor:** Venu Sq 2 and epix Pro 51 mm (both worked before
   it), and Forerunner 55 (no longer crashes, but its simulator playback did not start, so it showed
   "NO GPS"; check that the field gets a position).

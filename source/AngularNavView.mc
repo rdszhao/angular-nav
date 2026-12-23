@@ -44,8 +44,10 @@ class AngularNavView extends WatchUi.DataField {
     var mSlots = [1, 3, 5];
 
     // navigation state
-    var mLeg = 1;            // index of the waypoint we are heading for
+    var mLeg = 0;            // index of the waypoint we are heading for (0 is waypoint 1)
     var mMinDist = 1.0e9;    // closest we have been to that waypoint
+    var mStartX = null;      // where the activity started, metres east and north (null: not yet)
+    var mStartY = 0.0;
     var mHasFix = false;
     var mTargetRel = 0.0;    // bearing to the waypoint, relative to track
     var mRhumbRel = 0.0;     // grey gauge: distance off the rhumb as an angle (see compute)
@@ -114,9 +116,15 @@ class AngularNavView extends WatchUi.DataField {
         if (n != mCourseHash) {
             mCourseHash = n;
             mCourse.load(text);
-            mLeg = 1;
-            mMinDist = 1.0e9;
+            resetProgress();
         }
+    }
+
+    // Back to the start of the course.
+    function resetProgress() {
+        mLeg = 0;
+        mMinDist = 1.0e9;
+        mStartX = null;
     }
 
     function onTimerLap() {
@@ -127,8 +135,7 @@ class AngularNavView extends WatchUi.DataField {
         mLapStart = 0;
         mLapStartDist = 0.0;
         mLapPending = false;
-        mLeg = 1;
-        mMinDist = 1.0e9;
+        resetProgress();
     }
 
     // Called once a second with the current activity data.
@@ -161,12 +168,16 @@ class AngularNavView extends WatchUi.DataField {
         loc = null;
 
         // Move on to the next waypoint when this one is reached or passed.
-        var last = xs.size() - 1;   // mLeg is 1 to last: it goes back to 1 whenever the course changes
+        var last = xs.size() - 1;   // mLeg is 0 to last: it goes back to 0 whenever the course changes
         var guard = 0;
         // Waypoints only count while the activity timer runs: before Start (say, on the drive to
         // the start with the activity open) and while paused, the field keeps pointing at the
         // waypoint it was heading for.
         var running = (info has :timerState ? info.timerState : null) == Activity.TIMER_STATE_ON;
+        if (running && mStartX == null) {
+            mStartX = x;
+            mStartY = y;
+        }
         while (running && mLeg < last && guard < 50) {
             var tx = xs[mLeg];
             var ty = ys[mLeg];
@@ -175,7 +186,9 @@ class AngularNavView extends WatchUi.DataField {
                 mMinDist = d;
             }
             var toB = Math.atan2(tx - x, ty - y);
-            var inC = Math.cos(toB - Math.atan2(tx - xs[mLeg - 1], ty - ys[mLeg - 1]));
+            // the leg after this waypoint; waypoint 1 has no leg before it, so it takes this one too
+            var outB = Math.atan2(xs[mLeg + 1] - tx, ys[mLeg + 1] - ty);
+            var inC = Math.cos(toB - (mLeg == 0 ? outB : Math.atan2(tx - xs[mLeg - 1], ty - ys[mLeg - 1])));
             // "passed" = the waypoint is now behind the line drawn square across the leg at it.
             // "rounded" = on the next leg's side of the line that halves the angle at the waypoint,
             // and moving away from it again. This catches a sharp change of direction cut wide,
@@ -184,7 +197,7 @@ class AngularNavView extends WatchUi.DataField {
             // Both rules only apply within the safety line (2 miles) of the waypoint, so a position
             // far away can never skip waypoints.
             if (d < mArriveRadius || d < SAFETY_M && (inC < 0 ||
-                    (inC + Math.cos(toB - Math.atan2(xs[mLeg + 1] - tx, ys[mLeg + 1] - ty)) < 0 &&
+                    (inC + Math.cos(toB - outB) < 0 &&
                     d > mMinDist + ROUNDED_M))) {
                 mLeg = mLeg + 1;
                 mMinDist = 1.0e9;
@@ -196,8 +209,14 @@ class AngularNavView extends WatchUi.DataField {
 
         var tx = xs[mLeg];
         var ty = ys[mLeg];
-        var rhumb = Math.atan2(tx - xs[mLeg - 1], ty - ys[mLeg - 1]);
         var toTarget = Math.atan2(tx - x, ty - y);
+        // The line to waypoint 1 runs from where the activity started; before Start there is none.
+        var rhumb = toTarget;
+        if (mLeg > 0) {
+            rhumb = Math.atan2(tx - xs[mLeg - 1], ty - ys[mLeg - 1]);
+        } else if (mStartX != null) {
+            rhumb = Math.atan2(tx - mStartX, ty - mStartY);
+        }
         mDist = hyp(tx - x, ty - y);
 
         // Track over the water. Below walking pace GPS track is noise, so fall back to the
@@ -426,7 +445,7 @@ class AngularNavView extends WatchUi.DataField {
         var arrowW = 14 * k;
         var gap = 14 * k;
         // Number of the waypoint we are heading for, as the course maker numbers it (the first
-        // course point is 1, so the first one to reach is 2). Orange badge, black digits.
+        // course point is 1). Orange badge, black digits.
         var wpText = (mLeg + 1).format("%d");
         // The box is as tall as the digits of the approach angle and centred on them. Where the
         // digits sit comes from the font's own metrics (the line box is centred on y; digits stand

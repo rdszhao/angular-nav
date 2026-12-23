@@ -92,7 +92,8 @@ class Field:
     """Port of compute() in AngularNavView.mc."""
 
     def __init__(self, arrive=40.0, rounded_m=30.0):
-        self.leg = 1
+        self.leg = 0              # target index; 0 is waypoint 1
+        self.start = None         # where the activity started
         self.min_dist = 1e9
         self.tx = self.ty = 0.0
         self.have_track = False
@@ -102,10 +103,12 @@ class Field:
     def compute(self, pos, track, speed):
         last = len(WP) - 1
         guard = 0
+        if self.start is None:
+            self.start = pos
         while self.leg < last and guard < 50:
             t = WP[self.leg]
-            leg_b = brg(WP[self.leg - 1], t)
             out_b = brg(t, WP[self.leg + 1])
+            leg_b = out_b if self.leg == 0 else brg(WP[self.leg - 1], t)
             to_b = brg(pos, t)
             d = dist(pos, t)
             self.min_dist = min(self.min_dist, d)
@@ -118,7 +121,7 @@ class Field:
                 break
             guard += 1
         target = WP[self.leg]
-        rhumb = brg(WP[self.leg - 1], target)
+        rhumb = brg(self.start if self.leg == 0 else WP[self.leg - 1], target)
         to_target = brg(pos, target)
         if speed > 0.7:
             sx, sy = math.sin(track), math.cos(track)

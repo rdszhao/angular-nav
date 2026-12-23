@@ -1,0 +1,14 @@
+# Unit tests: monkey.jungle plus the test folder (see CLAUDE.md, "Build and simulator").
+project.manifest = manifest.xml
+project.typecheck = 0
+
+# Colour screens get the full design; black-and-white screens get patterns (source-mono).
+base.sourcePath = source;source-color;test
+descentg1.sourcePath = source;source-mono;test
+instinct2.sourcePath = source;source-mono;test
+instinct2s.sourcePath = source;source-mono;test
+instinct2x.sourcePath = source;source-mono;test
+instinct3solar45mm.sourcePath = source;source-mono;test
+instinctcrossover.sourcePath = source;source-mono;test
+instincte40mm.sourcePath = source;source-mono;test
+instincte45mm.sourcePath = source;source-mono;test

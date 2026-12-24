@@ -30,8 +30,7 @@ of play for whoever works on the project next.
   maker" below.
 - **Demo video:** `demo/out/angular-nav-demo.mp4` (git-ignored), 60.0 s, 1080x1920 for Instagram, made again
   on 2026-12-23 with the open centre screen (the first one is `angular-nav-demo-2026-12-11.mp4`).
-- **Not published yet** (2026-12-24): the course maker's limit of 64, committed in its own repo. The watch
-  version that needs it is in the store. Push it when the owner says yes.
+- **Published 2026-12-24:** `main`, the tag `v2.0.0`, and the course maker's matching limit of 64.
 
 ## The screen (spec)
 

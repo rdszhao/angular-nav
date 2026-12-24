@@ -2,6 +2,8 @@ using Toybox.Activity;
 using Toybox.Position;
 using Toybox.Math;
 using Toybox.Test;
+using Toybox.Graphics;
+using Toybox.System;
 
 // Only test.jungle includes this folder, so nothing here reaches the field itself. Functions marked
 // (:test) are the tests; the rest are helpers.
@@ -235,7 +237,7 @@ function inkIsNeverBackground(logger) {
     var v = navView();
     for (var t = 0; t < 2; t++) {
         v.setTheme(t);
-        var all = [ v.mFg, v.mTrackC, v.mTargetC, v.mRhumbC, v.mArrowC, v.mTargetText ];
+        var all = [ v.mFg, v.mTrackC, v.mTargetC, v.mRhumbC, v.mRhumbFill, v.mDistC ];
         for (var i = 0; i < all.size(); i++) {
             if (v.ink(all[i]) == v.mBg || MONO && v.ink(all[i]) != v.mFg) {
                 logger.debug("theme " + t + " colour " + i);
@@ -272,4 +274,171 @@ function finishNotOnShortLastLeg(logger) {
     at(v, -300, 3000);
     logger.debug("early " + early + " leg " + leg + " done " + v.mDone);
     return leg == 2 && !early && v.mDone && v.mAlertTurn == null;
+}
+
+// The distance is drawn in the violet of the gauge: the dark shade of the bar on white. The bar is
+// white on a black background, so there the distance takes the shade of the fill.
+(:test)
+function distanceMatchesGauge(logger) {
+    var v = navView();
+    var white = v.mDistC == 0x5500AA && v.mDistC == v.mRhumbC;
+    v.setTheme(1);
+    logger.debug("white " + white + " black " + v.mDistC);
+    return white && v.mDistC == v.mRhumbFill && v.mDistC == 0xAA55FF;
+}
+
+function layoutDc(v, size) {
+    var o = { :width => size, :height => size };
+    var b = Graphics has :createBufferedBitmap ? Graphics.createBufferedBitmap(o).get() : new Graphics.BufferedBitmap(o);
+    var dc = b.getDc();
+    v.onLayout(dc);
+    return dc;
+}
+
+// The first line and the data fields, from the shortest kind of text to the longest.
+function textSets() {
+    return [
+        [ ["8", "8.88", "km"], ["88.8", "8:88", "888"] ],
+        [ ["88", "8.88", "km"], ["88.8", "88:88", "888"] ],
+        [ ["88", "8.88", "km"], ["88.8", "8:88:88", "888"] ],
+        [ ["88", "8.88", "km"], ["8:88:88", "8:88:88", "8:88:88"] ],
+        [ ["88", "8.88", "NM"], ["888", "888"] ],
+        [ ["88", "8.88", "km"], ["8:88:88", "8:88:88"] ],
+        [ ["88", "8.88", "km"], ["8:88:88"] ],
+        [ ["88", "8.88", "km"], [] ]
+    ];
+}
+
+// Whether a text of this half width, with its baseline at y and digits of this height, is inside the band.
+function clear(v, half, y, cap) {
+    var far = v.cy - (y - cap) > y - v.cy ? v.cy - (y - cap) : y - v.cy;
+    return Math.sqrt(half * half + far * far) < v.rad - 28 * v.k;
+}
+
+// Every text stays inside the band and under the pointer, and no row touches the next one.
+(:test)
+function rowsDoNotOverlap(logger) {
+    var v = navView();
+    var dc = layoutDc(v, System.getDeviceSettings().screenWidth);
+    var sets = textSets();
+    var ok = true;
+    for (var n = 0; n < sets.size(); n++) {
+        var rows = v.arrangeAll(dc, sets[n][0], sets[n][1]);
+        var above = v.cy - v.rad + 55 * v.k;        // the foot of the pointer
+        for (var i = 0; i < rows.size(); i++) {
+            var cap = v.capHeight(v.rowFont(i));
+            var y = v.mBase[i];
+            var good = y - cap >= above + 2;
+            if (i == 0) {
+                var half = v.distHalf(dc, rows[0][1], rows[0][2]);
+                good = good && clear(v, half, y, cap)
+                    && clear(v, half + v.WP_GAP * v.k + dc.getTextWidthInPixels(rows[0][0], v.wpFont()), y, v.capHeight(v.wpFont()));
+            } else {
+                good = good && clear(v, v.rowWidth(dc, rows[i], i) / 2, y, cap);
+            }
+            logger.debug(n + "." + i + " cap " + cap.format("%d") + " base " + (y - v.cy).format("%d") + (good ? "" : " BAD"));
+            ok = ok && good;
+            above = y;
+        }
+    }
+    return ok;
+}
+
+// The rows fill the space: no row could take the next larger font.
+(:test)
+function rowsFillTheSpace(logger) {
+    var v = navView();
+    var dc = layoutDc(v, System.getDeviceSettings().screenWidth);
+    var sets = textSets();
+    for (var n = 0; n < sets.size(); n++) {
+        var rows = v.arrangeAll(dc, sets[n][0], sets[n][1]);
+        for (var i = 0; i < rows.size(); i++) {
+            if (v.mayGrow(i)) {
+                v.resize(i, 1);
+                if (v.place(dc, rows, v.minGap())) {
+                    logger.debug(n + "." + i + " could be larger");
+                    return false;
+                }
+                v.resize(i, -1);
+            }
+        }
+    }
+    return true;
+}
+
+// The size follows the kind of text, not the digits, so it does not change from second to second.
+(:test)
+function templatesKeepSize(logger) {
+    var v = navView();
+    return v.wide("9.4", "88.8").equals("88.8") && v.wide("12.6", "88.8").equals("88.8")
+        && v.wide("4:32", "888").equals("8:88") && v.wide("99", "888").equals("888")
+        && v.wide("1:16:02", "888").equals("8:88:88");
+}
+
+// The first field is the largest number. The distance has the size of the two small fields.
+(:test)
+function sizesKeepTheirOrder(logger) {
+    var v = navView();
+    var dc = layoutDc(v, System.getDeviceSettings().screenWidth);
+    var fields = [ ["88.8", "8:88", "888"], ["88.8", "88:88", "888"], ["88.8", "8:88:88", "888"] ];
+    for (var n = 0; n < fields.size(); n++) {
+        v.arrangeAll(dc, ["88", "8.88", "km"], fields[n]);
+        logger.debug(n + ": distance " + v.mStep[0] + " first " + v.mStep[1] + " small " + v.mStep[2]);
+        // on the smallest screens long texts get a row each, and the distance its own size
+        if (!v.mStack && (v.mStep[1] <= v.mStep[2] || v.mStep[0] != v.mStep[2])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The waypoint behind is on the left and the next one on the right. Nothing is behind you before you
+// reach waypoint 1, and nothing is next after the finish.
+(:test)
+function numbersBesideDistance(logger) {
+    var v = navView();
+    var last = v.mCourse.mX.size();
+    v.mLeg = 0;
+    var ok = v.behind() == null && v.ahead() == 1;
+    v.mLeg = 1;
+    ok = ok && v.behind() == 1 && v.ahead() == 2;
+    v.mLeg = last - 1;
+    ok = ok && v.behind() == last - 1 && v.ahead() == last;
+    v.mDone = true;
+    logger.debug("after the finish: " + v.behind() + " and " + v.ahead());
+    return ok && v.behind() == last && v.ahead() == null;
+}
+
+// The distance stays in km, miles or nautical miles: hundredths under 1, tenths from there.
+(:test)
+function distanceKeepsUnit(logger) {
+    var v = navView();
+    v.mUnitM = 1000.0;
+    var texts = [ v.formatLegDistance(950.0), v.formatLegDistance(84.0), v.formatLegDistance(1444.0),
+        v.formatLegDistance(996.0), v.formatLegDistance(12440.0),
+        v.formatLegDistance(150400.0), v.formatLegDistance(5.0e6) ];
+    logger.debug(texts.toString());
+    return texts[0].equals("0.95") && texts[1].equals("0.08") && texts[2].equals("1.4")
+        && texts[3].equals("1.0") && texts[4].equals("12.4")
+        && texts[5].equals("150") && texts[6].equals("999");
+}
+
+// A course of n points, 300 m apart.
+function longCourse(n) {
+    var text = "";
+    for (var i = 0; i < n; i++) {
+        text += (21.3 + i * 0.0027).format("%.5f") + ",-157.8;";
+    }
+    var c = new Course();
+    c.load(text);
+    return c.mX;
+}
+
+// The field keeps 64 waypoints. Of a longer course it keeps every other one, and always the finish.
+(:test)
+function keeps64Waypoints(logger) {
+    var most = longCourse(64).size();
+    var ys = longCourse(66);
+    logger.debug("64 gives " + most + ", 66 gives " + ys.size());
+    return most == 64 && ys.size() == 34;
 }

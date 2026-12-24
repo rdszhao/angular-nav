@@ -97,6 +97,7 @@ class Field:
         self.min_dist = 1e9
         self.tx = self.ty = 0.0
         self.have_track = False
+        self.done = False         # the finish has been reached
         self.arrive = arrive
         self.rounded_m = rounded_m
 
@@ -121,6 +122,7 @@ class Field:
                 break
             guard += 1
         target = WP[self.leg]
+        self.done = self.done or (self.leg == last and dist(pos, target) < self.arrive)
         rhumb = brg(self.start if self.leg == 0 else WP[self.leg - 1], target)
         to_target = brg(pos, target)
         if speed > 0.7:
@@ -132,8 +134,9 @@ class Field:
         trk = math.atan2(self.tx, self.ty) if self.have_track else rhumb
         return {
             "leg": self.leg,
+            "done": self.done,
             "target_rel": norm(to_target - trk),
-            # grey gauge: distance off the rhumb, 10 degrees per 100 m up to 60, on the rhumb's side
+            # violet gauge: distance off the rhumb, 10 degrees per 100 m up to 60, on the rhumb's side
             "rhumb_rel": math.radians(max(-60.0, min(60.0, dist(pos, target) * math.sin(norm(to_target - rhumb)) * 0.1))),
             "dist": dist(pos, target),
             "track": trk,

@@ -13,27 +13,31 @@ import sim
 from tiles import tile_xy
 
 W, H, FPS = 1080, 1920, 30
-RUN_SECONDS = 56.2            # the paddle plays over this much video (60 s in all)
-INTRO, OUTRO = 1.2, 2.6       # holds before and after
+TOTAL = 60.0                  # length of the video
+INTRO, OUTRO = 1.2, 1.4       # holds before and after
+ALERT_HOLD = 1.3              # the paddle waits this long while the watch shows a waypoint reached
 OUT = "out"
 
 # --- palette (the watch's own colours where it matters) ---
 BG = (9, 20, 29)
 INK = (230, 238, 243)
 MUTED = (140, 163, 178)
-BLUE = (0x55, 0xAA, 0xFF)
-ORANGE = (0xFF, 0xAA, 0x00)
-ORANGE_FILL = (0xAA, 0x55, 0x00)
-GREY = (0xAA, 0xAA, 0xAA)
-GREY_FILL = (0x55, 0x55, 0x55)
-RED = (0xFF, 0x55, 0x55)
+BLUE = (0x1F, 0x7B, 0xFF)          # the pointer's 0055FF, lighter: it must read on the dark map
+ORANGE = (0xFF, 0x55, 0x00)
+ORANGE_FILL = (0xA8, 0x3C, 0x08)
+VIOLET = (0xAA, 0x55, 0xFF)
+VIOLET_FILL = (0x55, 0x2E, 0x88)
+# the watch, white background (setTheme() in AngularNavView.mc)
+W_TRACK, W_TARGET = (0x00, 0x55, 0xFF), (0xFF, 0x55, 0x00)
+W_FILL, W_DARK = (0xAA, 0x55, 0xFF), (0x55, 0x00, 0xAA)
+W_TICK, W_ALERT = (0x55, 0x55, 0x55), (0xFF, 0xAA, 0x00)
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
 
 F = "fonts/"
-def roboto(size, weight=700):
+def roboto(size, weight=700, width=100):
     f = ImageFont.truetype(F + "Roboto-var.ttf", size)
-    f.set_variation_by_axes([weight, 100])   # axes: weight, width
+    f.set_variation_by_axes([weight, width])
     return f
 def barlow(size, bold=True):
     return ImageFont.truetype(F + ("BarlowCondensed-Bold.ttf" if bold else "BarlowCondensed-SemiBold.ttf"), size)
@@ -41,100 +45,205 @@ def barlow(size, bold=True):
 
 # ---------------------------------------------------------------- watch screen (280 px units)
 
-def draw_watch(st, k):
-    """The field at 280x280, drawn at k times size. st is a sim state (or None for no fix)."""
+RAD = 140.0
+CAP = 0.711                   # height of a Roboto digit, in parts of the font size
+SIZES = [14 * 1.05 ** i for i in range(46)]
+FONTS = {}
+
+def font(size):
+    """The watch's Roboto Condensed Bold, by its size on the 280 px screen, drawn 3 times as large."""
+    key = round(size * 3)
+    if key not in FONTS:
+        FONTS[key] = roboto(key, 700, 75)
+    return FONTS[key]
+
+def text_w(t, size):
+    return font(size).getlength(t) / 3
+
+
+class Layout:
+    """Sizes and places of the numbers: arrange() and place() in AngularNavView.mc."""
+
+    def __init__(self, first, fields):
+        self.first, self.rows = first, [[fields[0]], fields[1:]]
+        self.step = [0, 0, 0]
+        self.base = [0.0] * 3
+        gap, rank = 9, [0.7, 1.0, 0.7]
+        while True:
+            grow = [i for i in (1, 2) if rank[i] < 9 and self.step[i] + 1 < len(SIZES)]
+            if not grow:
+                break
+            i = min(grow, key=lambda i: self.cap(i) / rank[i])
+            self.resize(i, 1)
+            if not self.place(gap):
+                self.resize(i, -1)
+                rank[i] = 9
+        while gap < 20 and self.place(gap + 1):
+            gap += 1
+        self.place(gap)
+
+    def size(self, i): return SIZES[self.step[i]]
+    def cap(self, i): return CAP * self.size(i)
+    def under(self, part): return max([f for f in SIZES if f <= part * self.size(0)], default=SIZES[0])
+    def wp(self): return self.under(0.78)
+    def unit(self): return self.under(0.5)
+
+    def resize(self, i, by):
+        self.step[i] += by
+        self.step[0] = self.step[2]         # the distance has the size of the two small fields
+
+    def dist_half(self, dist, unit):
+        return (text_w(dist, self.size(0)) + 2 + text_w(unit, self.unit())) / 2
+
+    def row_w(self, texts, i):
+        return sum(text_w(t, self.size(i)) for t in texts) + 13 * (len(texts) - 1)
+
+    def place(self, gap):
+        reach = lambda half: math.sqrt(107 ** 2 - half ** 2) if half < 107 else 0
+        wp, dist, unit = self.first
+        half = self.dist_half(dist, unit)
+        b = self.cap(0) - min(RAD - 59, reach(half))
+        half = reach(half + 9 + text_w(wp, self.wp()))
+        b = max(b, CAP * self.wp() - half)
+        self.base[0] = b
+        ok = b < half
+        high, low, b = b + gap, RAD, 0
+        for i in (1, 2):
+            half = reach(self.row_w(self.rows[i - 1], i) / 2)
+            ok = ok and half > 0
+            high = max(high, -half - b)
+            b += self.cap(i)
+            self.base[i] = b
+            low = min(low, half - b)
+            b += gap
+        for i in (1, 2):
+            self.base[i] += (high + low) / 2
+        return ok and high <= low
+
+LAYOUTS = {}
+
+
+def draw_watch(st, k, alert=None):
+    """The field at 280x280, drawn at k times size, as onUpdate() does on a white background. alert is
+    None, or the state of the waypoint view: the turn in radians, or "finish"."""
     S = 280 * k
-    im = Image.new("RGB", (S, S), BLACK)
+    im = Image.new("RGB", (S, S), W_ALERT if alert is not None else WHITE)
     d = ImageDraw.Draw(im)
-    cx = cy = 140.0
-    rad = 140.0
-    ring_w = 15
-    inner = rad - ring_w
+    cx = cy = RAD
     P = lambda a, r: ((cx + r * math.sin(a)) * k, (cy - r * math.cos(a)) * k)
 
-    def bar(a, r0, r1, half, col):
-        ox, oy = half * math.cos(a) * k, half * math.sin(a) * k
-        x0, y0 = P(a, r0); x1, y1 = P(a, r1)
-        d.polygon([(x0 - ox, y0 - oy), (x1 - ox, y1 - oy), (x1 + ox, y1 + oy), (x0 + ox, y0 + oy)], fill=col)
+    def put(x, y, t, size, col, anchor="ls"):
+        d.text((x * k, y * k), t, font=font(size * k / 3), fill=col, anchor=anchor)
 
-    def outlined(a, r0, r1, half, col):
-        bar(a, r0, r1 + 1, half + 1, BLACK)
-        bar(a, r0, r1, half, col)
+    def disc(p, r, col):
+        d.ellipse([p[0] - r * k, p[1] - r * k, p[0] + r * k, p[1] + r * k], fill=col)
 
-    def wedge(a0, a1, r, col):
-        span = a1 - a0
-        if abs(span) < 0.01:
-            return
-        n = max(2, int(abs(span) / 0.03) + 1)
-        d.polygon([(cx * k, cy * k)] + [P(a0 + span * i / n, r) for i in range(n + 1)], fill=col)
+    def poly(pts, col):
+        d.polygon([(x * k, y * k) for x, y in pts], fill=col)
 
-    # scale: grey ticks every 10 degrees down to the horizontal
-    for deg in range(-90, 91, 10):
-        a = math.radians(deg)
-        major = deg % 30 == 0
-        ln = ring_w * (0.64 if major else 0.36)
-        d.line([P(a, rad - 2), P(a, rad - 2 - ln)], fill=GREY if major else GREY_FILL, width=2 * k)
-
-    line_half = 3
-    line_end = rad - 2
-    if st:
-        T, Rr = st["target_rel"], st["rhumb_rel"]
-        if Rr * T > 0 and abs(Rr) < abs(T):
-            wedge(0, Rr, inner, GREY_FILL); wedge(Rr, T, inner, ORANGE_FILL)
-        else:
-            wedge(T, T + sim.norm(Rr - T), inner, GREY_FILL); wedge(0, T, inner, ORANGE_FILL)
-        outlined(Rr, 0, line_end, line_half - 1, GREY)
-        bar(Rr, inner + 1, rad - 1, 4, BLACK)
-        bar(Rr, inner + 3, rad - 3, 2, GREY)
-        outlined(T, 0, line_end, line_half, ORANGE)
-    outlined(0, 0, line_end, line_half, BLUE)
-    d.polygon([(cx * k, (cy - rad) * k), ((cx - 9) * k, (cy - rad + ring_w) * k), ((cx + 9) * k, (cy - rad + ring_w) * k)], fill=BLACK)
-    d.polygon([(cx * k, (cy - rad + 5) * k), ((cx - 5) * k, (cy - rad + ring_w - 2) * k), ((cx + 5) * k, (cy - rad + ring_w - 2) * k)], fill=BLUE)
-    if st:
-        bx, by = P(st["target_rel"], rad - ring_w / 2)
-        for r, col in ((8, BLACK), (7, ORANGE), (2, BLACK)):
-            d.ellipse([bx - r * k, by - r * k, bx + r * k, by + r * k], fill=col)
-
-    # red notched arrow
-    s = rad / 260
-    tip, base, notch, hb = cy - 38 * s, cy + 30 * s, cy + 14 * s, 30 * s
-    sc = lambda pts: [(x * k, y * k) for x, y in pts]
-    d.polygon(sc([(cx, tip - 4), (cx - hb - 3, base + 2), (cx + hb + 3, base + 2)]), fill=BLACK)
-    d.polygon(sc([(cx, tip), (cx - hb, base), (cx, notch)]), fill=RED)
-    d.polygon(sc([(cx, tip), (cx + hb, base), (cx, notch)]), fill=RED)
-
-    if st:
-        # nav row
-        y = cy + rad * 0.235
-        f_big, f_small = roboto(28 * k), roboto(21 * k)
-        angle = f"{round(abs(math.degrees(st['target_rel'])))}°"
-        m = st["dist"]
-        dist_txt = f"{m / 1000:.1f}" if m >= 1000 else str(int(m / 10) * 10)
-        wa = d.textlength(angle, font=f_big) / k
-        wd = d.textlength(dist_txt, font=f_small) / k
-        gap = 14
-        x = cx - (wa + gap + wd) / 2
-        d.text((x * k, y * k), angle, font=f_big, fill=ORANGE, anchor="lm")
-        x += wa + gap
-        tone = ORANGE if m < 500 else GREY
-        d.text((x * k, y * k), dist_txt, font=f_small, fill=tone, anchor="lm")
-        # three data fields: speed, lap time, heart rate
-        fn = barlow(41 * k)
-        t = int(st["t"])
-        lap = f"{t // 60}:{t % 60:02d}" if t < 3600 else f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}"
-        hr = 138 + int(14 * (1 - math.exp(-t / 300)) + 4 * math.sin(t / 40))
-        for txt, (fx, fy) in ((f"{st['speed'] * 3.6:.1f}", (cx - rad * 0.42, cy + rad * 0.48)),
-                              (lap, (cx + rad * 0.42, cy + rad * 0.48)),
-                              (str(hr), (cx, cy + rad * 0.755))):
-            d.text((fx * k, fy * k), txt, font=fn, fill=WHITE, anchor="mm")
+    if alert is not None:
+        draw_alert(st, alert, put, poly)
     else:
-        d.text((cx * k, (cy + rad * 0.235) * k), "NO GPS", font=roboto(21 * k), fill=WHITE, anchor="mm")
+        outer, inner = RAD - 2, RAD - 28
+        T, R = st["target_rel"], st["rhumb_rel"]
+        knob = P(T, outer - 13)
+
+        def wedge(a0, a1, col):
+            span = a1 - a0
+            if abs(span) < 0.01:
+                return
+            n = max(2, int(abs(span) / 0.03) + 1)
+            d.polygon([(cx * k, cy * k)] + [P(a0 + span * i / n, outer) for i in range(n + 1)], fill=col)
+
+        def mark(a, half, tip, col):
+            neck = RAD - 24
+            d.polygon([P(a - half / outer, outer), P(a + half / outer, outer), P(a + half / neck, neck),
+                       P(a, tip), P(a - half / neck, neck)], fill=col)
+
+        # both gauges share the band; each part has the colour of the mark farther from the track
+        a = b = 0
+        if R * T > 0:
+            if abs(R) > abs(T):
+                a = T
+            else:
+                b = R
+        wedge(a, R, W_FILL)
+        disc(knob, 15, WHITE)
+        wedge(b, T, W_TARGET)
+        disc((cx * k, cy * k), inner, WHITE)
+        lo, hi = min(0, R, T), max(0, R, T)
+        for deg in range(-170, 181, 10):
+            t = math.radians(deg)
+            if abs(t - R) > 0.052:
+                major = deg % 30 == 0
+                col = WHITE if lo < t < hi else BLACK if major else W_TICK
+                d.line([P(t, outer), P(t, outer - (12 if major else 6))], fill=col, width=3 * k)
+        disc(knob, 13, W_TARGET)
+        mark(R, 5.5, inner - 5, WHITE)
+        mark(R, 3.5, inner - 2, W_DARK)
+        # the pointer
+        poly([(cx - 3, 0), (cx + 3, 0), (cx + 16, 58), (cx - 16, 58)], WHITE)
+        poly([(cx, 1), (cx + 12, 55), (cx, 42), (cx - 12, 55)], W_TRACK)
+        disc(knob, 8.5, BLACK)
+        disc(knob, 3.4, WHITE)
+        draw_numbers(st, put)
 
     mask = Image.new("L", (S, S), 0)
     ImageDraw.Draw(mask).ellipse([0, 0, S - 1, S - 1], fill=255)
     out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     out.paste(im, (0, 0), mask)
     return out
+
+
+def draw_numbers(st, put):
+    """The distance between the waypoint behind and the next one, then speed, lap time and heart rate."""
+    t = int(st["t"])
+    lap = f"{t // 60}:{t % 60:02d}"         # the paddle takes about half an hour
+    hr = 138 + int(14 * (1 - math.exp(-t / 300)) + 4 * math.sin(t / 40))
+    texts = [f"{st['speed'] * 3.6:.1f}", lap, str(hr)]
+    key = lap if len(lap) < 5 else "88:88"
+    key = "".join(c if c == ":" else "8" for c in key)
+    if key not in LAYOUTS:
+        LAYOUTS[key] = Layout(["8", "8.88", "km"], ["88.8", key, "888"])
+    lay = LAYOUTS[key]
+    y = [RAD + b for b in lay.base]
+    km = st["dist"] / 1000
+    dist = f"{km:.2f}" if km < 0.995 else f"{km:.1f}"
+    x = RAD - lay.dist_half(dist, "km")
+    put(x, y[0], dist, lay.size(0), W_DARK)
+    put(x + text_w(dist, lay.size(0)) + 2, y[0], "km", lay.unit(), W_DARK)
+    side = lay.dist_half("8.88", "km") + 9
+    done = st["done"]
+    behind = st["leg"] + (1 if done else 0)
+    if behind > 0:
+        put(RAD - side, y[0], str(behind), lay.wp(), W_TICK, "rs")
+    if not done:
+        put(RAD + side, y[0], str(st["leg"] + 1), lay.wp(), W_TARGET)
+    put(RAD, y[1], texts[0], lay.size(1), BLACK, "ms")
+    x = RAD - lay.row_w(texts[1:], 2) / 2
+    put(x, y[2], texts[1], lay.size(2), BLACK)
+    put(x + text_w(texts[1], lay.size(2)) + 13, y[2], texts[2], lay.size(2), BLACK)
+
+
+def draw_alert(st, turn, put, poly):
+    """The view when a waypoint is reached: drawAlert() in AngularNavView.mc."""
+    c = RAD
+    if turn == "finish":
+        put(c, c, "FINISH", 44, BLACK, "mm")
+        return
+    num, of = str(st["leg"] + 1), f"/{len(sim.WP)}"
+    x = c - (text_w(num, 104) + text_w(of, 44)) / 2
+    put(x, c - RAD * 0.42, num, 104, BLACK, "lm")
+    put(x + text_w(num, 104), c - RAD * 0.42, of, 44, BLACK, "lm")
+    side = 0 if abs(turn) < 0.1745 else 1 if turn > 0 else -1
+    t = RAD * 0.22
+    y = c + RAD * 0.14
+    if side == 0:
+        poly([(c, y - t), (c + t, y + t * 0.8), (c - t, y + t * 0.8)], BLACK)
+    else:
+        back = c - side * t * 0.8
+        poly([(c + side * t, y), (back, y - t), (back, y + t)], BLACK)
+    put(c, c + RAD * 0.6, "straight" if side == 0 else "right" if side > 0 else "left", 44, BLACK, "mm")
 
 
 # ---------------------------------------------------------------- watch case
@@ -244,8 +353,9 @@ class Renderer:
         cy = min(max(cy, h / 2), ch - h / 2)
         return cx, cy, w
 
-    def frame(self, tsec, smooth=False):
-        """tsec: paddle time in seconds (float). smooth: ease the camera (for consecutive frames)."""
+    def frame(self, tsec, smooth=False, alert=None):
+        """tsec: paddle time in seconds (float). smooth: ease the camera (for consecutive frames).
+        alert: the waypoint view (see draw_watch)."""
         st_i = min(int(tsec), len(self.states) - 1)
         st = self.states[st_i]
         nxt = self.states[min(st_i + 1, len(self.states) - 1)]
@@ -264,11 +374,11 @@ class Renderer:
         d.text((W / 2, 150), "ANGULAR NAV", font=self.f_title, fill=INK, anchor="mm")
         d.text((W / 2, 212), "Garmin fēnix 7X data field · Kailua, O‘ahu", font=self.f_sub, fill=MUTED, anchor="mm")
         im.paste(self.case, (WATCH_C[0] - 380, WATCH_C[1] - 380), self.case)
-        scr = draw_watch(st, 3).resize((SCREEN_R * 2, SCREEN_R * 2), Image.LANCZOS)
+        scr = draw_watch(st, 3, alert).resize((SCREEN_R * 2, SCREEN_R * 2), Image.LANCZOS)
         im.paste(scr, (WATCH_C[0] - SCREEN_R, WATCH_C[1] - SCREEN_R), scr)
         self.draw_map(im, st, pos, st_i)
         y = 1690
-        items = [(BLUE, "Your track"), (ORANGE, "To the next waypoint"), (GREY, "Rhumb line")]
+        items = [(BLUE, "Your track"), (ORANGE, "To the next waypoint"), (VIOLET, "Rhumb line")]
         widths = [64 + d.textlength(t, font=self.f_leg) for _, t in items]
         x = W / 2 - (sum(widths) + 44 * 2) / 2
         for (col, txt), w_ in zip(items, widths):
@@ -302,18 +412,18 @@ class Renderer:
         # orange fill at you: between your track and the line to the waypoint, out to the blue
         # line's length (or half way to the waypoint when it is close)
         r_o = min(blue_len, gap / 2)
-        # grey fill: the triangle between you, the rhumb and the waypoint. Its width at you is your
-        # distance off the rhumb (the watch's grey gauge), and it closes to nothing at the waypoint.
+        # violet fill: the triangle between you, the rhumb and the waypoint. Its width at you is your
+        # distance off the rhumb (the watch's violet gauge), and it closes to nothing at the waypoint.
         ux, uy = tgt[0] - prev[0], tgt[1] - prev[1]
         ul = math.hypot(ux, uy)
         ux, uy = ux / ul, uy / ul
         along_ = (me[0] - prev[0]) * ux + (me[1] - prev[1]) * uy
         foot = (prev[0] + along_ * ux, prev[1] + along_ * uy)
-        d.polygon([me, foot, tgt], fill=GREY_FILL + (220,))
-        dash(d, me, foot, GREY + (255,), 2 * k, 8 * k)
+        d.polygon([me, foot, tgt], fill=VIOLET_FILL + (220,))
+        dash(d, me, foot, VIOLET + (255,), 2 * k, 8 * k)
         a_t = math.atan2(tgt[0] - me[0], -(tgt[1] - me[1]))
         sector(d, me, trk, trk + sim.norm(a_t - trk), r_o, ORANGE_FILL + (220,))
-        d.line([prev, tgt], fill=GREY + (255,), width=5 * k)
+        d.line([prev, tgt], fill=VIOLET + (255,), width=5 * k)
         d.line([me, tgt], fill=ORANGE + (255,), width=5 * k)
         # track with an arrowhead
         head = 28 * k
@@ -324,11 +434,11 @@ class Renderer:
         hw = 14 * k
         d.polygon([tip, (neck[0] - hw * sy, neck[1] + hw * sx), (neck[0] + hw * sy, neck[1] - hw * sx)], fill=BLUE + (255,))
         for i, p in enumerate(wp):
-            lab = "S" if i == 0 else "F" if i == len(wp) - 1 else str(i)
+            lab = str(i + 1)          # as on the watch
             r = 18 * k
             if i == leg:
                 d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=ORANGE + (255,), outline=BLACK + (255,), width=3 * k)
-                d.text(p, lab, font=barlow(28 * k), fill=(40, 24, 0, 255), anchor="mm")
+                d.text(p, lab, font=barlow(28 * k), fill=(255, 255, 255, 255), anchor="mm")
             else:
                 done = i < leg
                 d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=(15, 42, 61, 255),
@@ -402,17 +512,22 @@ def canoe(d, c, a, k):
 
 # ---------------------------------------------------------------- main
 
-def timeline(n_states):
-    """Paddle time in seconds for every frame, with holds at both ends."""
-    frames = []
-    for i in range(round(INTRO * FPS)):
-        frames.append(0.0)
-    n = round(RUN_SECONDS * FPS)
+def timeline(states):
+    """(paddle time in seconds, waypoint view or None) for every frame. The paddle plays faster than life, so
+    it waits at each waypoint: the 4 seconds of the waypoint view would be over in 4 frames."""
+    last = len(states) - 1.001
+    stops = [(i, states[i]["target_rel"]) for i in range(1, len(states)) if states[i]["leg"] != states[i - 1]["leg"]]
+    stops += [(i, "finish") for i in range(1, len(states)) if states[i]["done"] and not states[i - 1]["done"]]
+    frames = [(0.0, None)] * round(INTRO * FPS)
+    hold, outro = round(ALERT_HOLD * FPS), round(OUTRO * FPS)
+    n = round(TOTAL * FPS) - len(frames) - outro - hold * len(stops)
     for i in range(n):
-        frames.append(i / (n - 1) * (n_states - 1.001))
-    for i in range(round(OUTRO * FPS)):
-        frames.append(n_states - 1.001)
-    return frames
+        t = i / (n - 1) * last
+        while stops and t >= stops[0][0]:
+            at, turn = stops.pop(0)
+            frames += [(float(at), turn)] * hold
+        frames.append((t, None))
+    return frames + [(last, None)] * outro
 
 
 def main():
@@ -422,15 +537,17 @@ def main():
     if "--stills" in sys.argv:
         for t in (60, 330, 700, 900, 1150, 1240, 1600, len(states) - 2):
             r.frame(t).save(f"{OUT}/still_{t:04d}.png")
+        for t, turn in sorted({(t, a) for t, a in timeline(states) if a is not None}, key=lambda s: s[0]):
+            r.frame(t, alert=turn).save(f"{OUT}/still_{int(t):04d}_reached.png")
         print("stills written")
         return
-    times = timeline(len(states))
+    times = timeline(states)
     proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow",
                              "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                              f"{OUT}/angular-nav-demo.mp4"], stdin=subprocess.PIPE)
-    for i, t in enumerate(times):
-        proc.stdin.write(r.frame(t, smooth=True).tobytes())
+    for i, (t, alert) in enumerate(times):
+        proc.stdin.write(r.frame(t, True, alert).tobytes())
         if i % 150 == 0:
             print(f"frame {i}/{len(times)}", flush=True)
     proc.stdin.close()

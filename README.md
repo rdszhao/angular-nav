@@ -19,7 +19,7 @@ On the water you do not want a map. You want to know two things: **where to poin
 off the line** you have drifted. A compass bearing does not help much when swell, wind and current
 push you around, and a map needs you to work out angles yourself.
 
-Angular Nav draws those two answers directly as angles from the centre of the screen. **Straight up
+Angular Nav draws those two answers directly as angles, in one ring at the edge of the screen. **Straight up
 is always your actual track over the water**: where the boat is really going, not where the bow
 points. Every other angle is the real-world angle from your track, 1:1.
 
@@ -27,15 +27,13 @@ points. Every other angle is the real-world angle from your track, 1:1.
 
 | On the screen | What it tells you |
 | --- | --- |
-| Blue line, straight up | Your track over the water. It never moves; the world turns around it. |
-| Orange line and bullseye | The direction of the next waypoint. If it is 12° right of the blue line, the waypoint is 12° right of where you are going. |
-| Orange fill | Your approach angle: the gap between where you are going and the waypoint. Steer onto the orange line and the fill closes. |
-| Grey line | How far you are off the line between waypoints (the rhumb line), on the side the line lies: 10° of gauge for each 100 m off, up to 60°. |
-| Grey fill | The same distance off the line. It does not move when you turn. It closes as you get back on the line or reach the waypoint. |
-| Number on the left, in degrees | Your approach angle. |
-| Orange number in the middle | The waypoint you are heading for and the number of waypoints, such as 3/12, numbered as in the course maker. On a small screen, only the first number. |
-| Number on the right | Distance to the next waypoint. It turns orange under 500 m. |
-| Up to three large numbers | Your chosen data: speed, lap time, heart rate and others. |
+| Blue pointer, straight up | Your track over the water. It never moves; the world turns around it. |
+| Orange band and ring | Your approach angle. The band runs from the pointer to a ring in the direction of the next waypoint. If the ring is 12° right of the pointer, the waypoint is 12° right of where you are going. Steer to it and the band closes. |
+| Violet band and dark bar | How far you are off the line between waypoints (the rhumb line), on the side the line lies: 10° of gauge for each 100 m off, up to 60°. It does not move when you turn. It closes as you get back on the line or reach the waypoint. |
+| Violet number at the top | Distance to the next waypoint, always in the same unit: 1.4 km, then 0.95 km. |
+| Number on its left | The waypoint behind you. Empty until you reach waypoint 1. |
+| Orange number on its right | The waypoint you are heading for, numbered as in the course maker. Empty after the finish. |
+| Up to three numbers | Your chosen data: speed, lap time, heart rate and others. The first is the largest. They are as large as the space inside the ring allows. |
 
 **When you reach a waypoint** the watch buzzes once, and for 4 seconds the whole screen turns orange
 and shows the number of the next waypoint and the side it lies on (right, left or straight). At the
@@ -43,25 +41,26 @@ last waypoint it shows FINISH.
 
 The background is white, which reads best in full sun. The Background setting changes it to black.
 
-Each gap between two neighbouring lines is filled in the colour of the line farther from your
-track.
+The two bands share the ring. Where both are on the same side, the part nearer the pointer belongs to
+the one that ends first.
 
 ### Two examples
 
-**Running downwind, riding bumps.** You hold 20° right of the waypoint on purpose. The orange line
-sits 20° left of centre and the orange fill shows the angle you are taking. The grey gauge grows
+**Running downwind, riding bumps.** You hold 20° right of the waypoint on purpose. The orange ring
+sits 20° left of the pointer and the orange band shows the angle you are taking. The violet gauge grows
 slowly as you move off the line, so you can see how much distance the angle is costing you. Nothing
 on the screen calls this an error: taking an angle is your choice.
 
-**Getting back on the line.** You are 200 m right of the line, so the grey gauge shows 20° to the
-left (the side the line is on). Point at the waypoint: the orange line goes to the top, and the grey
+**Getting back on the line.** You are 200 m right of the line, so the violet gauge shows 20° to the
+left (the side the line is on). Point at the waypoint: the orange ring goes to the top, and the violet
 gauge slowly closes as you converge on the waypoint.
 
 ### Black-and-white watches
 
-On Instinct and Descent G1 watches everything is one colour: the target line is heavier, the grey gauge
-is dashed, the approach fill is hatched, the gauge fill is dotted, and the distance under 500 m is
-shown inverted, and so is the screen when you reach a waypoint. On watches with the small round window, the dial sits lower to stay clear of it.
+On Instinct and Descent G1 watches everything is one colour: the approach band is solid, the gauge is
+striped, and the distance under 500 m is shown inverted, and so is the screen when you reach a waypoint.
+On watches with the small round window, the ring sits lower left to stay clear of it. Two long times that do
+not fit side by side get a line each.
 
 ## Using it
 
@@ -97,7 +96,7 @@ You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal de
 - Open the activity before the start. The field already points at waypoint 1, but **waypoints only
   count while the timer runs**, so the drive to the start cannot skip any.
 - **Press Start when you set off**, at the start line or behind it. The field takes you to waypoint 1
-  first; until you get there, the grey gauge measures from where you pressed Start. If you start past
+  first; until you get there, the violet gauge measures from where you pressed Start. If you start past
   waypoint 1, it goes straight to 2.
 - The field moves to the next waypoint when you come within 40 m of it, pass it, or cut a sharp
   turn wide and start moving away from it. Passing and cutting only count within **2 miles** of the
@@ -110,18 +109,17 @@ You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal de
 | --- | --- | --- |
 | Course | empty | From the course maker, GPX text, or `lat,lon;...` |
 | Waypoint reached within | 40 m | 5 to 500 m |
-| Units | Same as the watch | Or km/h and metres, mph and feet, or knots and nautical miles. The small unit beside the distance follows this. |
+| Units | Same as the watch | Or km/h and metres, mph and feet, or knots and nautical miles. The unit beside the distance (km, mi or NM) follows this. |
 | Background | White | White is best in sun. Black uses less battery on AMOLED screens. |
 | Number of data fields | 3 | 0 to 3 |
 | Field 1, 2, 3 | Speed, Lap time, Heart rate | Also average speed, lap speed (average since the last lap press), timer, distance, stroke rate, time to waypoint, distance off rhumb, degrees off rhumb |
 
 ### Course size
 
-The field keeps at most 99 waypoints, so the number always fits two digits. A longer course is
-thinned (every other point is dropped) and the course maker tells you. Courses from the course
-maker are usually a few dozen waypoints. Older and smaller watches (fenix 6, Forerunner 55, Instinct 2
-and others) have little memory: keep the course text under about 3,500 characters there (about 175
-points), or the field cannot load it.
+The field keeps at most 64 waypoints. A longer course is thinned (every other point is dropped, more than
+once if needed) and the course maker tells you. Courses from the course maker are usually a few dozen
+waypoints. Older and smaller watches (fenix 6, Forerunner 55, Instinct 2 and others) have little
+memory: keep to 64 points there. A much longer course text may not load.
 
 ## Development
 
@@ -169,7 +167,8 @@ Always build with `-O 3z` (smallest code): 32 of the supported watches give a da
 ### Demo video
 
 `demo/render.py` renders the vertical demo video: the watch screen drawn with the field's own rules,
-above a dark map of a simulated paddle off Kailua, O'ahu.
+above a dark map of a simulated paddle off Kailua, O'ahu. The paddle plays about 36 times faster than life and
+waits at each waypoint, so the waypoint view can be read.
 
     cd demo
     python3 tiles.py      # fetches the OpenStreetMap tiles (with pillow installed)

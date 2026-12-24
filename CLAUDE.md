@@ -16,7 +16,7 @@ of play for whoever works on the project next.
   memory and layout fit is expected. The owner decisions below are dated; treat them as binding.
 - The owner prefers to see a change checked (simulator capture, test run) before hearing it is done.
 
-## State of play (2026-12-12)
+## State of play (2026-12-23)
 
 - **Store:** a public release is ready to upload: `bin/AngularNav.iq` (all 126 watches, built with
   `-O 3z`; `bin/` is git-ignored, rebuild it). App ID `3b8836575c8c4857bf3dc67f4d44f93a`. The
@@ -28,33 +28,47 @@ of play for whoever works on the project next.
   https://github.com/rdszhao/angnav-courses, MIT). The `course-maker/` folder here is that repo's own
   git checkout (ignored by the parent repo); pushing its `main` publishes the page. See "Course
   maker" below.
-- **Demo video:** `demo/out/angular-nav-demo.mp4` (git-ignored), 60.0 s, 1080x1920 for Instagram.
+- **Demo video:** `demo/out/angular-nav-demo.mp4` (git-ignored), 60.0 s, 1080x1920 for Instagram, made again
+  on 2026-12-23 with the open centre screen (the first one is `angular-nav-demo-2026-12-11.mp4`).
+- **Not released yet** (2026-12-23): the race feedback changes and the open centre screen. The course maker's
+  matching limit of 64 is committed in its own repo but **not pushed** (nor is the older commit with the limit
+  of 99): push them when the new version is in the store, so the page and the watch agree.
 
 ## The screen (spec)
 
 Straight up is the paddler's **track over the water**; every angle is 1:1 with the real world.
 
-- **Blue line** straight up to the edge: the track. Blue triangle icon at the top edge.
-- **Orange line**: bearing to the next waypoint, relative to track, with an orange bullseye icon at
-  the edge (drawn above the blue icon when they overlap). **Orange fill**: the approach angle.
-- **Grey line**: a **position gauge**, not a direction (owner, 2026-12-11): your distance off the
-  rhumb (previous waypoint to next), drawn from straight up on the side the rhumb lies, at
-  10 degrees per 100 m, at most 60 (`RHUMB_DEG_PER_100M`, `RHUMB_MAX_DEG`). It does not move when
-  you turn and closes to zero at the waypoint. Grey bar icon at the edge. **Grey fill**: the gauge.
-- **Fills** (owner, 2026-12-11): each gap between neighbouring lines takes the colour of the line
-  farther from the track (blue, grey, orange reads: blue line, grey fill, grey line, orange fill,
-  orange line). Fills stop at the inside of the scale; the lines run out to their icons.
-- **Scale**: grey ticks every 10 degrees across the top half, longer and stronger every 30,
-  including 90 left and right. No band behind them (owner removed it, 2026-12-11).
-- **Red arrow** with a notch at the centre; lines and arrow have outlines in the background colour.
-- **Nav row** (owner, 2026-12-22): approach angle (`FONT_SMALL`; orange on black, black on white),
-  the **waypoint number** centred on the screen as plain orange text ("3/12": the waypoint being
-  approached and the number of waypoints, numbered as the course maker does, the first is 1), then the
-  distance with a tiny unit (`FONT_XTINY`: m, km, ft, mi, NM), orange under 500 m. No box behind the
-  number (owner: hard to read) and no small arrow (owner: not evident). The angle is anchored to the
-  screen's left edge at that row and the distance to the right edge, so neither shifts as the other
-  changes. `navFits` picks `FONT_SMALL` or `FONT_TINY` for the number and the distance, and drops
-  "/12" on a small screen, measured with the widest texts so the layout never changes on the water.
+The owner chose this "open centre" look on 2026-12-23 (`docs/superpowers/specs/2026-12-23-open-centre-design.md`);
+it replaced lines and fills from the centre. All decisions in this list are from that day unless dated.
+
+- **Blue GPS pointer** straight up at the edge (24 wide, 54 long at 280 px, sharp V notch, no outline,
+  only a thin gap in the background colour): the track.
+- **One band** at the edge, 26 wide, shared by two gauges. Each part takes the colour of the mark farther
+  from the track, so the nearer one is cut off the farther one:
+  - **Orange**: the approach angle, from the pointer to a round end with a ring at the bearing to
+    the next waypoint.
+  - **Violet**, ending in a dark violet bar: a **position gauge**, not a direction (owner, 2026-12-11):
+    the distance off the rhumb (previous waypoint to next), on the side the rhumb lies, at 10 degrees
+    per 100 m, at most 60 (`RHUMB_DEG_PER_100M`, `RHUMB_MAX_DEG`). It does not move when you turn and
+    closes to zero at the waypoint.
+- **Scale**: ticks every 10 degrees all round, longer and stronger every 30. They show through the band in
+  the background colour.
+- Nothing is drawn in the middle but numbers. No degrees anywhere.
+- **First line**: the distance in the middle, close under the pointer, in dark violet (the shade of the
+  bar; the lighter violet of the band on black, where the dark one cannot be read). It has the size of the two
+  small fields. The number of the waypoint **behind** is on its left in grey and the **next** one on its right
+  in the orange of the band, both a little smaller (`wpFont`). Left is empty before waypoint 1, right is empty after the finish.
+- **Distance text**: always km, mi or NM, never metres or feet. Hundredths under 1, tenths from there.
+- **Data fields**: 0 to 3 numbers in the text colour, no labels. Three = the first one clearly the largest, two
+  side by side below it; two = one above the other; one = large. Values are setting ids 1 to 11 (list in
+  `properties.xml`). Lap speed (11, added 2026-12-15) is distance over timer time since the last
+  lap press (since Start before the first lap), so pauses do not count.
+- **Sizes** (owner: fill as much of the screen as possible, never overlap, never touch the gauge, on every
+  watch): `arrange` makes the rows larger one font at a time until none can grow; `place` checks every corner
+  against the circle inside the band. `wide` turns each value into the widest text of its kind, so sizes only
+  change when the kind changes (9:59 to 10:00). Fonts are scalable ones where the watch has them, else the
+  nine standard fonts. `capHeight` estimates the digit height from the font's ascent and descent; it was
+  measured on all 57 screen types (size, shape and fonts) the 126 watches come in.
 - **Waypoint reached** (owner, 2026-12-22): one long buzz (no tone) and `drawAlert` for 4 seconds
   (`ALERT_S`): solid orange with the next number, a triangle and "right", "left" or "straight" (under
   10 degrees). No degrees. At the finish the same buzz and "FINISH", once per activity (`mDone`):
@@ -63,19 +77,15 @@ Straight up is the paddler's **track over the water**; every angle is 1:1 with t
   `setTheme` sets all the colours. Outlines are drawn in the background colour.
 - **Units** (setting): 0 = same as the watch (its distance setting: metric or statute, default),
   3 = metric, 1 = statute, 2 = nautical. The unit beside the distance follows it.
-- **Data fields**: 0 to 3 numbers in the text colour, no labels (3 = two side by side and one below; 2 = side by
-  side, larger; 1 = large). `fitFont` steps fonts down when a value would touch its neighbour or
-  the round edge (e.g. lap time over an hour). Values are setting ids 1 to 11 (list in
-  `properties.xml`). Lap speed (11, added 2026-12-15) is distance over timer time since the last
-  lap press (since Start before the first lap), so pauses do not count.
 - Nothing treats being off the rhumb as an error: the owner takes angles on purpose downwind.
 - `docs/design-reference.png` and `docs/design-states.png` are the original approved mockups. They
-  are **out of date** for the band (removed) and the grey line (now a position gauge).
+  are **out of date**: they show the first design, with lines from the centre.
 
 **Black-and-white watches** (Instinct models, Descent G1; owner asked to include them): all colours
-draw in the text colour (white on black, or black on white); target line heavier; rhumb gauge dashed; approach fill hatched; gauge fill dotted;
+draw in the text colour (white on black, or black on white); approach band solid, gauge band striped;
 distance under 500 m shown inverted; the waypoint view inverts the screen. On watches with a subscreen (the Instinct's small round
-window) the dial moves down and shrinks to stay clear of it (`getSubscreen()` in `onLayout`). This is
+window, which holds a separate data field) the dial moves into the lower left corner, as large as the window
+allows (`getSubscreen()` in `onLayout`). There, two long times side by side do not fit, so each field gets its own row (`mStack`). This is
 a compile-time choice: `MONO` and the drawing differences live in `source-color/Mono.mc` and
 `source-mono/Mono.mc`, picked per device in `monkey.jungle`.
 
@@ -85,9 +95,9 @@ the dial as a circle inside the rectangle.
 ## Navigation rules
 
 - **Every course point is a waypoint** (owner, 2026-12-11: they set their own ideal line), except a
-  point under 10 m from the previous one (the last point is re-added if over 1 m away). At **99** kept
-  points (owner, 2026-12-19: the number shows two digits) every other one is dropped and the spacing
-  doubles, on every watch. GPX **track points** (a recorded track) are first cut to their
+  point under 10 m from the previous one (the last point is re-added if over 1 m away). Over **64** kept
+  points (`MOST`; owner, 2026-12-23; it was 99) every other one is dropped and the spacing doubles, on every
+  watch. When 64 are kept, the finish takes the place of the last one. GPX **track points** (a recorded track) are first cut to their
   corners (Douglas-Peucker, 25 m); route points and GPX waypoints all count.
 - Waypoints **only advance while the timer runs** (`timerState == TIMER_STATE_ON`; owner: opening
   the activity on the drive to the start must not skip anything). Each activity starts at
@@ -118,27 +128,32 @@ the dial as a circle inside the rectangle.
   is scanned in 256-character windows (no whole-text copies, no per-character objects); no
   allocation in `compute()`. Measured: fenix 6 with a 150-point course 21.8/28.4 KB; Instinct 2 with
   60 points 22.0/28.4 KB; fenix 7X with a 14,000-character course 24.3/252 KB.
-- Re-measured 2026-12-22, peak while drawing wide fills with 98 points: fenix 6 26,872 of
-  29,120 bytes; Forerunner 55 26,512; Instinct 2 26,456. Wide fills are drawn in slices
-  (`fillGap`) because one polygon took over 2 KB. The longest plain list that loads on a fenix 6 is
-  about 175 points (3,500 characters); it was about 200 before the sunlight look and the alert.
+- Re-measured 2026-12-23, peak with 64 waypoints, a wide fill, and the course read again while the field is
+  open (a new course from the phone): fenix 6 27,048 of 29,120 bytes; Forerunner 55 26,696; Instinct 2
+  27,208. Wide fills are drawn in slices (`wedge`) because one polygon took over 2 KB. The longest plain list
+  that loads is 150 points on a fenix 6 (not 160) and 125 on an Instinct 2 (not 150). Read again while open,
+  100 points run out of memory on an Instinct 2. Each 100 bytes of code count: compare the
+  memory line of the simulator before and after a change.
 - A course must still fit in memory as text: a 16,000-character course will not load on a 28 KB
-  watch. Course-maker courses (a few thousand characters) fit; the page notes above 99 waypoints.
+  watch. The page notes above 64 waypoints.
+- Thick lines (`setPenWidth`) end in a different shape on each watch family. Anything whose end shows
+  (the bar of the gauge, `mark`) is a polygon.
 
 ## Code map
 
 - `source/AngularNavApp.mc` - entry point; `onSettingsChanged` reloads the view's settings.
 - `source/AngularNavView.mc` - `compute()` (navigation, once a second), `onLayout()` (dial size and
-  subscreen), `onUpdate()` (drawing), nav row, data fields, formatting. Colours and tuning constants
+  subscreen, fonts), `arrange()`/`place()` (sizes and places of the numbers), `onUpdate()` (drawing), formatting. Colours and tuning constants
   at the top.
 - `source/Course.mc` - reads GPX or a `lat,lon;lat,lon` list, keeps the waypoints, simplifies
   recorded tracks, and gives flat-plane bearing and distance.
-- `source-color/Mono.mc`, `source-mono/Mono.mc` - `MONO`, `fillGap()`, `rhumbLine()` per screen type.
+- `source-color/Mono.mc`, `source-mono/Mono.mc` - `MONO` and `gaugeFill()` per screen type.
 - `resources/settings/` - default properties and the phone settings screen.
 - `course-maker/` - the phone page; see "Course maker" below.
 - `demo/` - the Instagram video: `course.py` (a Kailua loop), `sim.py` (simulated paddle plus a
   Python port of `compute()`), `render.py` (watch + map frames piped to ffmpeg), `tiles.py`
   (fetches OSM tiles into `demo/tiles/`). Fonts are downloaded into `demo/fonts/` (see README).
+  `render.py` ports `onUpdate()`, `arrange()` and `drawAlert()`: change it with them.
   Run `uv run --with pillow --with numpy python3 render.py` (`--stills` for check frames). Keep
   "Map © OpenStreetMap contributors" in the video.
 - `docs/store/` - store listing text, icon and screenshots. `docs/superpowers/` - design and plan
@@ -166,7 +181,7 @@ A static page (Leaflet 1.9.4 from cdnjs; OSM + OpenSeaMap tiles; no server). Own
   bend it); the legs, distances and bearings update when the drag ends.
 - Also: Locate me (centres the map, adds nothing), tap a leg to insert a waypoint, Reverse, units
   km / NM / mi (session only), GPX import (route points and waypoints all count; tracks cut to
-  corners; large files thinned), Copy for watch with fallbacks, a note above 99 waypoints
+  corners; large files thinned), Copy for watch with fallbacks, a note above 64 waypoints
   (the watch thins those), light and dark themes, side panel on wide screens.
 
 Owner decisions, 2026-12-17, binding:
@@ -180,13 +195,22 @@ Owner decisions, 2026-12-17, binding:
   bar with the course length and legs, so the map gets the screen. Session only. On wide screens
   the folded bar floats over the map's lower left corner. Toasts still show above the bar.
 
-Code: `js/geo.js` (the watch's waypoint rules; change together with `Course.mc`), `js/format.js`
+Owner decisions, 2026-12-23, binding (`docs/superpowers/specs/2026-12-23-wind-layer-design.md`):
+
+- **Wind forecast** ("Show wind" on the map), mainly for placing waypoints. **Nothing is requested until
+  the switch is on.** The user chooses the model, the day (each shows its wind) and the hour. The USA and Hawaii come
+  first, worldwide at the finest detail available.
+- Sources: Open-Meteo plus, in Hawaii, PacIOOS ERDDAP, both straight from the browser. "Auto" takes the finest model that
+  holds every waypoint and the middle of the map. Open-Meteo's free tier is non-commercial, 600 positions a minute.
+- Wind never goes into the watch text or the share link.
+
+Code: `js/wind.js` (models, requests), `js/windlayer.js` (wind controls, arrows, leg wind), `js/geo.js` (the watch's waypoint rules; change together with `Course.mc`), `js/format.js`
 (watch text, pasted coordinates, GPX import, `watchProblem`), `js/share.js` (share links, pasted
 courses), `js/search.js` (place search), `js/edit.js` (insert, reverse), `js/units.js`, `js/app.js`
-(UI). Tests: `npm test` (137 unit tests, including page tests on a fake DOM in `test/support/`) and
-`test/ui.playwright.js` (59 browser checks; run with the Playwright MCP `browser_run_code_unsafe` tool against
-`python3 -m http.server 8765` in that folder; it stubs Nominatim). Last full browser run
-(2026-12-17): all pass at 390x844 and 1280x800; dark mode checked by eye.
+(UI). Tests: `npm test` (172 unit tests, including page tests on a fake DOM in `test/support/`) and
+`test/ui.playwright.js` (75 browser checks; run with the Playwright MCP `browser_run_code_unsafe` tool against
+`python3 -m http.server 8765` in that folder; it stubs Nominatim and the forecasts). Last full browser run
+(2026-12-23): all pass at 360x740, 390x844 and 1280x800; dark mode checked by eye.
 
 ## Build and simulator
 
@@ -198,10 +222,13 @@ names the active one (9.3.1 at the time of writing).
     ./release.sh    # the store package bin/AngularNav.iq (see "Store releases")
     open "$SDK/bin/ConnectIQ.app"; "$SDK/bin/monkeydo" bin/AngularNav.prg fenix7x
 
-Unit tests of the navigation (`test/NavTest.mc`, built only by `test.jungle`), with the simulator open:
+Unit tests of the navigation and the sizes of the numbers (29; `test/NavTest.mc`, built only by `test.jungle`), with the simulator open:
 
     "$SDK/bin/monkeyc" -t -d fenix7x -f test.jungle -o bin/test.prg -y developer_key.der -w
     "$SDK/bin/monkeydo" bin/test.prg fenix7x -t
+
+After a change to the layout, run them on one watch of each screen type (size, shape and fonts; 57 of them).
+Last full run 2026-12-23: all pass. The simulator's hands cover the middle field on the two Crossovers.
 
 Simulator tips: put a test course into `resources/settings/properties.xml` in a **copy** of the
 project, not the real one. File > Reset All App Data clears stored settings (they otherwise survive
@@ -241,8 +268,8 @@ the first run.
 
 ## Open items
 
-- **On a real watch, for the 2026-12-22 changes:** how strong the buzz feels while paddling, and the
-  white and black looks side by side in full sun. The simulator can show neither.
+- **On a real watch:** how strong the buzz feels while paddling, and the open centre screen in full sun, on
+  white and on black. The simulator can show neither.
 - **Not re-checked after the memory refactor:** Venu Sq 2 and epix Pro 51 mm (both worked before
   it), and Forerunner 55 (no longer crashes, but its simulator playback did not start, so it showed
   "NO GPS"; check that the field gets a position).
@@ -256,4 +283,4 @@ the first run.
 Do not build these unprompted; mention them if relevant.
 
 - A setting to use compass heading instead of track as "up".
-- A setting for the grey gauge scale (now 10 degrees per 100 m).
+- A setting for the violet gauge scale (now 10 degrees per 100 m).

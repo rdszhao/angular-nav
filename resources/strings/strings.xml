@@ -20,9 +20,9 @@
     <string id="count2">2</string>
     <string id="count3">3</string>
 
-    <string id="slot1Title">Field 1 (top left)</string>
-    <string id="slot2Title">Field 2 (top right)</string>
-    <string id="slot3Title">Field 3 (bottom)</string>
+    <string id="slot1Title">Field 1 (large, top)</string>
+    <string id="slot2Title">Field 2 (below, left)</string>
+    <string id="slot3Title">Field 3 (below, right)</string>
 
     <string id="mSpeed">Speed</string>
     <string id="mAvgSpeed">Average speed</string>

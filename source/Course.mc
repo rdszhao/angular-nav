@@ -13,6 +13,7 @@ class Course {
     const EARTH_R = 6371000.0d;
     const DEG = 0.017453292519943295d;  // radians per degree
     const SIMPLIFY_TOL2 = 625.0;        // recorded tracks: wiggles under 25 m (squared) are ignored
+    const MOST = 64;                    // most waypoints kept: older watches have little memory
     const WIN = 256;                    // characters read at a time; longer than any point
 
     var mX = [];        // waypoints, metres east of the origin
@@ -25,7 +26,6 @@ class Course {
     var mSpacing = 10.0;
     var mLastX = null;
     var mLastY = 0.0;
-    var mMax = 99;           // most waypoints kept: the watch face shows the number in two digits
 
     function initialize() {
     }
@@ -41,7 +41,6 @@ class Course {
         mY = [];
         mSpacing = 10.0;
         mLastX = null;
-        mMax = 99;
         text = text.toString();
 
         // GPX: the lat and lon attributes of each point element. Route points are used if the file
@@ -97,6 +96,10 @@ class Course {
         // the finish is always the last point in the file
         n = mX.size();
         if (n > 0 && hyp(mX[n - 1] - mLastX, mY[n - 1] - mLastY) > 1.0) {
+            if (n == MOST) {        // full: the finish takes the place of the last one
+                mX = mX.slice(0, n - 1);
+                mY = mY.slice(0, n - 1);
+            }
             mX.add(mLastX);
             mY.add(mLastY);
         }
@@ -210,7 +213,7 @@ class Course {
         }
         mX.add(x);
         mY.add(y);
-        if (n + 1 >= mMax) {
+        if (n >= MOST) {
             pick(null);
             mSpacing = mSpacing * 2;
         }

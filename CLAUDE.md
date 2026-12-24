@@ -18,10 +18,10 @@ of play for whoever works on the project next.
 
 ## State of play (2026-12-23)
 
-- **Store:** a public release is ready to upload: `bin/AngularNav.iq` (all 126 watches, built with
-  `-O 3z`; `bin/` is git-ignored, rebuild it). App ID `3b8836575c8c4857bf3dc67f4d44f93a`. The
-  owner's private beta used the old ID `8324dfdb19364a8dbf0b916eeeba8cf0`. Listing text, icon and
-  screenshots: `docs/store/`. Sign every update with the same `developer_key.der` (git-ignored;
+- **Store:** version 2.0.0 is public (owner's upload, 2026-12-23): https://apps.garmin.com/apps/ab4e2382-f154-4e1d-a4fb-cd50e5bef7f1
+  as "Angular Ocean Navigation". Package: `bin/AngularNav.iq` (all 126 watches, `./release.sh`). App ID `3b8836575c8c4857bf3dc67f4d44f93a`. The
+  owner's private beta used the old ID `8324dfdb19364a8dbf0b916eeeba8cf0`. Listing text and
+  pictures: `docs/store/` (`demo/store.py` makes the pictures and the wide video). Sign every update with the same `developer_key.der` (git-ignored;
   never commit or publish it).
 - **Code:** public at https://github.com/rdszhao/angular-nav.
 - **Course maker:** live at https://rdszhao.github.io/angnav-courses/ (repo
@@ -30,9 +30,8 @@ of play for whoever works on the project next.
   maker" below.
 - **Demo video:** `demo/out/angular-nav-demo.mp4` (git-ignored), 60.0 s, 1080x1920 for Instagram, made again
   on 2026-12-23 with the open centre screen (the first one is `angular-nav-demo-2026-12-11.mp4`).
-- **Not released yet** (2026-12-23): the race feedback changes and the open centre screen. The course maker's
-  matching limit of 64 is committed in its own repo but **not pushed** (nor is the older commit with the limit
-  of 99): push them when the new version is in the store, so the page and the watch agree.
+- **Not published yet** (2026-12-24): the course maker's limit of 64, committed in its own repo. The watch
+  version that needs it is in the store. Push it when the owner says yes.
 
 ## The screen (spec)
 
@@ -264,7 +263,8 @@ the first run.
 
 | Version | Date | Commit | Notes |
 | --- | --- | --- | --- |
-| (none recorded) | | | The first public package (2026-12-12) and the lap speed build (2026-12-15, `acb76c5`) may have been uploaded by hand: check the dashboard on the first run and fill this in. |
+| before 2.0.0 | 2026-12-11 on | | The owner's uploads by hand; first approval 2026-12-14. Numbers and commits not recorded. |
+| 2.0.0 | 2026-12-23 | `400549f` | The owner's upload by hand. Open centre screen, race feedback changes, 64 waypoints. File sizes of all 211 builds match this commit. |
 
 ## Open items
 
@@ -275,7 +275,7 @@ the first run.
   "NO GPS"; check that the field gets a position).
 - **On a real watch:** that `info.track` is GPS course over ground; the Instinct dial size and
   subscreen; that `toDouble()` reads numbers followed by other characters.
-- Garmin review of the public listing is pending. After approval the owner should remove the beta
+- The public listing is approved. The owner should remove the beta
   from their watch and paste their course into the public app's settings.
 
 ## Ideas the owner has not asked for

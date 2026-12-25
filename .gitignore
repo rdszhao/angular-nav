@@ -3,7 +3,7 @@ bin/
 developer_key*
 *.prg
 *.iq
-# the course maker is its own repo: https://github.com/rdszhao/angnav-courses
+# the coursemaker is its own repo: https://github.com/rdszhao/angular-nav-coursemaker
 course-maker/
 # downloaded or generated demo files
 demo/tiles/

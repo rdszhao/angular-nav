@@ -3,15 +3,15 @@
 A Connect IQ **data field** for paddlers racing preset ocean courses, made for the owner (an
 outrigger canoe paddler on a fenix 7X) and shared with their paddling group through a **public
 Connect IQ Store listing**. It is used as a single full-screen field in the Kayak (or any GPS)
-activity. A companion **course maker** web page builds courses on the phone.
+activity. A companion **coursemaker** web page builds courses on the phone.
 
 `README.md` is the public guide (intuition, use, development). This file is the spec and the state
 of play for whoever works on the project next.
 
 ## Working with the owner
 
-- The owner manages everything **from the phone, never a computer**: courses come from the course
-  maker and are pasted into the field's Course setting in the **Connect IQ** phone app.
+- The owner manages everything **from the phone, never a computer**: courses come from the coursemaker
+  and are pasted into the field's Course setting in the **Connect IQ** phone app.
 - Ask before changing what the screen shows or how navigation behaves. Fixing bugs, crashes,
   memory and layout fit is expected. The owner decisions below are dated; treat them as binding.
 - The owner prefers to see a change checked (simulator capture, test run) before hearing it is done.
@@ -24,13 +24,14 @@ of play for whoever works on the project next.
   pictures: `docs/store/` (`demo/store.py` makes the pictures and the wide video). Sign every update with the same `developer_key.der` (git-ignored;
   never commit or publish it).
 - **Code:** public at https://github.com/rdszhao/angular-nav.
-- **Course maker:** live at https://rdszhao.github.io/angnav-courses/ (repo
-  https://github.com/rdszhao/angnav-courses, MIT). The `course-maker/` folder here is that repo's own
-  git checkout (ignored by the parent repo); pushing its `main` publishes the page. See "Course
-  maker" below.
+- **Coursemaker:** live at https://rdszhao.github.io/angular-nav-coursemaker/ (repo
+  https://github.com/rdszhao/angular-nav-coursemaker, MIT). The `course-maker/` folder here is that repo's own
+  git checkout (ignored by the parent repo); pushing its `main` publishes the page. See "Coursemaker"
+  below. Renamed 2026-12-24 (owner): the small repo https://github.com/rdszhao/angnav-courses only forwards the old
+  address, which old share links use. Keep it.
 - **Demo video:** `demo/out/angular-nav-demo.mp4` (git-ignored), 60.0 s, 1080x1920 for Instagram, made again
   on 2026-12-23 with the open centre screen (the first one is `angular-nav-demo-2026-12-11.mp4`).
-- **Published 2026-12-24:** `main`, the tag `v2.0.0`, and the course maker's matching limit of 64.
+- **Published 2026-12-24:** `main`, the tag `v2.0.0`, and the coursemaker's matching limit of 64.
 
 ## The screen (spec)
 
@@ -147,7 +148,7 @@ the dial as a circle inside the rectangle.
   recorded tracks, and gives flat-plane bearing and distance.
 - `source-color/Mono.mc`, `source-mono/Mono.mc` - `MONO` and `gaugeFill()` per screen type.
 - `resources/settings/` - default properties and the phone settings screen.
-- `course-maker/` - the phone page; see "Course maker" below.
+- `course-maker/` - the phone page; see "Coursemaker" below.
 - `demo/` - the Instagram video: `course.py` (a Kailua loop), `sim.py` (simulated paddle plus a
   Python port of `compute()`), `render.py` (watch + map frames piped to ffmpeg), `tiles.py`
   (fetches OSM tiles into `demo/tiles/`). Fonts are downloaded into `demo/fonts/` (see README).
@@ -155,9 +156,9 @@ the dial as a circle inside the rectangle.
   Run `uv run --with pillow --with numpy python3 render.py` (`--stills` for check frames). Keep
   "Map © OpenStreetMap contributors" in the video.
 - `docs/store/` - store listing text, icon and screenshots. `docs/superpowers/` - design and plan
-  for the course maker.
+  for the coursemaker.
 
-## Course maker
+## Coursemaker
 
 A static page (Leaflet 1.9.4 from cdnjs; OSM + OpenSeaMap tiles; no server). Owner decisions,
 2026-12-12, all binding:
@@ -185,7 +186,7 @@ A static page (Leaflet 1.9.4 from cdnjs; OSM + OpenSeaMap tiles; no server). Own
 Owner decisions, 2026-12-17, binding:
 
 - **No course names** (owner: "extraneous"). The header shows the fixed title "Angular Nav
-  courses". Older links with `n=<name>` still open; the name is ignored.
+  Coursemaker" (renamed by the owner, 2026-12-24). Older links with `n=<name>` still open; the name is ignored.
 - **Paste coordinates** opens a course from text a friend sent: the Copy for watch text, a share
   link, or GPX text (`courseFromText` in `js/share.js`). It is in the Course menu and on the empty
   state. Points split by `;` or new lines; a line that is not one point is skipped and counted.

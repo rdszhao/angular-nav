@@ -4,7 +4,7 @@
     uv run --no-project --with pillow --with numpy python store.py --video    # also out/angular-nav-wide.mp4 and .gif
 
 The watch is drawn by render.py, as in the demo video. media/src/course-maker.png is a capture of the public
-course maker page (390 x 780 at 2x). Screenshots stay under 150 KB: no store screenshot seen is larger.
+coursemaker page (390 x 780 at 2x). Screenshots stay under 150 KB: no store screenshot seen is larger.
 """
 import math, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFilter

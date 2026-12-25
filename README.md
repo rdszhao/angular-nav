@@ -1,6 +1,6 @@
 # Angular Nav
 
-[![Course maker: make a course on your phone](https://img.shields.io/badge/course%20maker-open%20on%20your%20phone-f59a00?style=for-the-badge)](https://rdszhao.github.io/angnav-courses/)
+[![Coursemaker: make a course on your phone](https://img.shields.io/badge/coursemaker-open%20on%20your%20phone-f59a00?style=for-the-badge)](https://rdszhao.github.io/angular-nav-coursemaker/)
 
 A Garmin Connect IQ data field for paddlers who race or train on preset ocean courses. It shows
 where the next waypoint is and how far you are off the line, as **angles you can read at a glance**,
@@ -8,8 +8,8 @@ with no map to interpret.
 
 - **Install:** search for "Angular Nav" in the Connect IQ Store (126 Garmin watches, including the
   black-and-white Instinct models).
-- **Make a course on your phone:** https://rdszhao.github.io/angnav-courses/
-  ([source](https://github.com/rdszhao/angnav-courses))
+- **Make a course on your phone:** https://rdszhao.github.io/angular-nav-coursemaker/
+  ([source](https://github.com/rdszhao/angular-nav-coursemaker))
 
 ![The field on a fenix 7X](docs/store/screenshot-fenix7x.png)
 
@@ -32,7 +32,7 @@ points. Every other angle is the real-world angle from your track, 1:1.
 | Violet band and dark bar | How far you are off the line between waypoints (the rhumb line), on the side the line lies: 10° of gauge for each 100 m off, up to 60°. It does not move when you turn. It closes as you get back on the line or reach the waypoint. |
 | Violet number at the top | Distance to the next waypoint, always in the same unit: 1.4 km, then 0.95 km. |
 | Number on its left | The waypoint behind you. Empty until you reach waypoint 1. |
-| Orange number on its right | The waypoint you are heading for, numbered as in the course maker. Empty after the finish. |
+| Orange number on its right | The waypoint you are heading for, numbered as in the coursemaker. Empty after the finish. |
 | Up to three numbers | Your chosen data: speed, lap time, heart rate and others. The first is the largest. They are as large as the space inside the ring allows. |
 
 **When you reach a waypoint** the watch buzzes once, and for 4 seconds the whole screen turns orange
@@ -72,7 +72,7 @@ not fit side by side get a line each.
 
 ### 2. Make a course
 
-Open https://rdszhao.github.io/angnav-courses/ on your phone (add it to your home screen).
+Open https://rdszhao.github.io/angular-nav-coursemaker/ on your phone (add it to your home screen).
 
 - Tap the map to add each waypoint in order. Drag a point to move it; tap it to delete it.
 - "Add at my position" drops a waypoint where you stand.
@@ -107,7 +107,7 @@ You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal de
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| Course | empty | From the course maker, GPX text, or `lat,lon;...` |
+| Course | empty | From the coursemaker, GPX text, or `lat,lon;...` |
 | Waypoint reached within | 40 m | 5 to 500 m |
 | Units | Same as the watch | Or km/h and metres, mph and feet, or knots and nautical miles. The unit beside the distance (km, mi or NM) follows this. |
 | Background | White | White is best in sun. Black uses less battery on AMOLED screens. |
@@ -117,7 +117,7 @@ You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal de
 ### Course size
 
 The field keeps at most 64 waypoints. A longer course is thinned (every other point is dropped, more than
-once if needed) and the course maker tells you. Courses from the course maker are usually a few dozen
+once if needed) and the coursemaker tells you. Courses from the coursemaker are usually a few dozen
 waypoints. Older and smaller watches (fenix 6, Forerunner 55, Instinct 2 and others) have little
 memory: keep to 64 points there. A much longer course text may not load.
 
@@ -134,10 +134,10 @@ memory: keep to 64 points there. A much longer course text may not load.
 | `resources/` | Settings, strings, launcher icon |
 | `manifest.xml` | The 126 supported watches |
 | `demo/` | Python renderer for the demo video (simulated paddle, watch and map) |
-| `docs/` | Original design mockups, store listing, course-maker design notes |
+| `docs/` | Original design mockups, store listing, coursemaker design notes |
 | `CLAUDE.md` | The full spec and project state, for anyone continuing the work |
 
-The course maker is a separate repository: https://github.com/rdszhao/angnav-courses. Its
+The coursemaker is a separate repository: https://github.com/rdszhao/angular-nav-coursemaker. Its
 `js/geo.js` ports the watch's waypoint rules, so the page shows exactly what the watch will use.
 
 ### Build

@@ -30,7 +30,7 @@ AT EACH WAYPOINT
 The watch buzzes. The full screen shows the next number and which way to turn.
 
 MAKE A COURSE
-1. On your phone, open https://rdszhao.github.io/angnav-courses/
+1. On your phone, open https://rdszhao.github.io/angular-nav-coursemaker/
 2. Tap the waypoints on the map, or open a GPX file.
 3. Tap "Copy for watch".
 4. In the Connect IQ app, open the settings of this data field and paste into Course.
@@ -72,7 +72,7 @@ This field is an aid. Keep your own lookout, and do not use it as your only mean
 | Screenshot 1 | `screenshot-1.png` the screen and its colours |
 | Screenshot 2 | `screenshot-2.png` the screen and the same moment on a map |
 | Screenshot 3 | `screenshot-3.png` a waypoint reached |
-| Screenshot 4 | `screenshot-4.png` the course maker on a phone |
+| Screenshot 4 | `screenshot-4.png` the coursemaker on a phone |
 | Screenshot 5 | `screenshot-5.png` white and black background |
 | Hero image | `hero-1440x720.png` |
 | Icon | `icon-500.png` in the new look (the live one is still the first design) |
@@ -99,7 +99,7 @@ A 6 km training loop off Kailua, Oʻahu, with the watch screen and the map side 
 Blue: your track. Orange: the bearing to the next waypoint. Violet: how far you are off the line.
 
 Get the data field: https://apps.garmin.com/apps/ab4e2382-f154-4e1d-a4fb-cd50e5bef7f1
-Make a course: https://rdszhao.github.io/angnav-courses/
+Make a course: https://rdszhao.github.io/angular-nav-coursemaker/
 Code: https://github.com/rdszhao/angular-nav
 
 The paddle is simulated. Map © OpenStreetMap contributors.

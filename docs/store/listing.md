@@ -31,7 +31,7 @@ The watch buzzes. The full screen shows the next number and which way to turn.
 
 MAKE A COURSE
 1. On your phone, open https://rdszhao.github.io/angular-nav-coursemaker/
-2. Tap the waypoints on the map, or open a GPX file.
+2. Tap the waypoints on the map.
 3. Tap "Copy for watch".
 4. In the Connect IQ app, open the settings of this data field and paste into Course.
 A course holds up to 64 waypoints.

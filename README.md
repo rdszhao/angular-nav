@@ -76,8 +76,7 @@ Open https://rdszhao.github.io/angular-nav-coursemaker/ on your phone (add it to
 
 - Tap the map to add each waypoint in order. Drag a point to move it; tap it to delete it.
 - "Add at my position" drops a waypoint where you stand.
-- "Open GPX file" imports a route, waypoints or a recorded track (a track is reduced to its
-  corners).
+- "Hide waypoint numbers" (in the Course menu) shows the waypoints as plain dots.
 - **Every point is a waypoint**, so you can set your own ideal line. A grey dot is a point under
   10 m from the previous one; the watch skips it.
 - The leg table shows each leg's distance and bearing. Buoys and beacons come from OpenSeaMap.

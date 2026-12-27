@@ -179,16 +179,15 @@ A static page (Leaflet 1.9.4 from cdnjs; OSM + OpenSeaMap tiles; no server). Own
   animation frame, through the same points as the finished line, so a grey skipped point does not
   bend it); the legs, distances and bearings update when the drag ends.
 - Also: Locate me (centres the map, adds nothing), tap a leg to insert a waypoint, Reverse, units
-  km / NM / mi (session only), GPX import (route points and waypoints all count; tracks cut to
-  corners; large files thinned), Copy for watch with fallbacks, a note above 64 waypoints
+  km / NM / mi (session only), Copy for watch with fallbacks, a note above 64 waypoints
   (the watch thins those), light and dark themes, side panel on wide screens.
 
 Owner decisions, 2026-12-17, binding:
 
 - **No course names** (owner: "extraneous"). The header shows the fixed title "Angular Nav
   Coursemaker" (renamed by the owner, 2026-12-24). Older links with `n=<name>` still open; the name is ignored.
-- **Paste coordinates** opens a course from text a friend sent: the Copy for watch text, a share
-  link, or GPX text (`courseFromText` in `js/share.js`). It is in the Course menu and on the empty
+- **Paste coordinates** opens a course from text a friend sent: the Copy for watch text, or a share
+  link (`courseFromText` in `js/share.js`). It is in the Course menu and on the empty
   state. Points split by `;` or new lines; a line that is not one point is skipped and counted.
 - **Fold the panel**: the bar at the top of the panel ("Hide panel" / "Show panel") folds it to one
   bar with the course length and legs, so the map gets the screen. Session only. On wide screens
@@ -200,16 +199,25 @@ Owner decisions, 2026-12-23, binding (`docs/superpowers/specs/2026-12-23-wind-la
   the switch is on.** The user chooses the model, the day (each shows its wind) and the hour. The USA and Hawaii come
   first, worldwide at the finest detail available.
 - Sources: Open-Meteo plus, in Hawaii, PacIOOS ERDDAP, both straight from the browser. "Auto" takes the finest model that
-  holds every waypoint and the middle of the map. Open-Meteo's free tier is non-commercial, 600 positions a minute.
+  holds every waypoint and the middle of the map: in the mainland USA HRRR for 18 hours, NBM to 48, then ECMWF (owner,
+  2026-12-23: accuracy over fine detail from day 2; models scored against buoys in `docs/superpowers/specs/2026-12-23-wind-california-design.md`). Open-Meteo's free tier is non-commercial, 600 positions a minute.
 - Wind never goes into the watch text or the share link.
 
-Code: `js/wind.js` (models, requests), `js/windlayer.js` (wind controls, arrows, leg wind), `js/geo.js` (the watch's waypoint rules; change together with `Course.mc`), `js/format.js`
-(watch text, pasted coordinates, GPX import, `watchProblem`), `js/share.js` (share links, pasted
+Owner decisions, 2026-12-26, binding:
+
+- **Wind colours**: green from 10 kn, yellow from 20, red from 30. Under 10 kn is grey-blue (Claude's choice; the
+  owner did not name one). `band` in `js/wind.js`, `COLOURS` in `js/windflow.js` and `.w0` to `.w3` in `index.html` go together.
+- **Small waypoint numbers**: 19 px discs in a 30 px box, so a finger can still hit them. "Hide waypoint numbers" in the
+  Course menu makes them plain dots (class `plain` on `#map`; session only).
+- **No GPX in the coursemaker** (owner: no need any more). Pasted GPX text is refused. The watch field still reads GPX (`Course.mc`).
+
+Code: `js/wind.js` (models, requests), `js/windlayer.js` (wind controls, arrows, leg wind), `js/windflow.js` (moving lines, from the loaded forecast only; the owner chose them over the paid Windy API, 2026-12-24), `js/geo.js` (the watch's waypoint rules; change together with `Course.mc`), `js/format.js`
+(watch text, pasted coordinates, `watchProblem`), `js/share.js` (share links, pasted
 courses), `js/search.js` (place search), `js/edit.js` (insert, reverse), `js/units.js`, `js/app.js`
-(UI). Tests: `npm test` (172 unit tests, including page tests on a fake DOM in `test/support/`) and
-`test/ui.playwright.js` (75 browser checks; run with the Playwright MCP `browser_run_code_unsafe` tool against
+(UI). Tests: `npm test` (150 unit tests, including page tests on a fake DOM in `test/support/`) and
+`test/ui.playwright.js` (87 browser checks; run with the Playwright MCP `browser_run_code_unsafe` tool against
 `python3 -m http.server 8765` in that folder; it stubs Nominatim and the forecasts). Last full browser run
-(2026-12-23): all pass at 360x740, 390x844 and 1280x800; dark mode checked by eye.
+(2026-12-26): all pass at 360x740, 390x844 and 1280x800; dark mode checked by eye.
 
 ## Build and simulator
 

@@ -11,4 +11,6 @@ demo/fonts/
 demo/out/
 demo/__pycache__/
 .superpowers/
+# photos straight from the camera stay out of the public repo
+docs/store/media/DSC*
 .DS_Store

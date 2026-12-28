@@ -88,7 +88,7 @@ Open https://rdszhao.github.io/angular-nav-coursemaker/ on your phone (add it to
 2. Open the **Connect IQ** app, your watch's apps (My Device), Angular Nav, Settings.
 3. Paste into **Course** and save. Sync the watch.
 
-You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal degrees.
+You can also paste your own list, `lat,lon;lat,lon;...` in decimal degrees. The field does not read GPX.
 
 ### 4. Race
 
@@ -106,7 +106,7 @@ You can also paste GPX text, or a plain list `lat,lon;lat,lon;...` in decimal de
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| Course | empty | From the coursemaker, GPX text, or `lat,lon;...` |
+| Course | empty | From the coursemaker, or your own `lat,lon;...` |
 | Waypoint reached within | 40 m | 5 to 500 m |
 | Units | Same as the watch | Or km/h and metres, mph and feet, or knots and nautical miles. The unit beside the distance (km, mi or NM) follows this. |
 | Background | White | White is best in sun. Black uses less battery on AMOLED screens. |
@@ -127,7 +127,7 @@ memory: keep to 64 points there. A much longer course text may not load.
 | Path | What it is |
 | --- | --- |
 | `source/AngularNavView.mc` | Navigation (`compute`, once a second) and drawing (`onUpdate`) |
-| `source/Course.mc` | Course reading (GPX or list), waypoints, flat-plane bearing and distance |
+| `source/Course.mc` | Course reading, waypoints, flat-plane bearing and distance |
 | `source/AngularNavApp.mc` | Entry point |
 | `source-color/`, `source-mono/` | Colour and black-and-white drawing, picked per device in `monkey.jungle` |
 | `resources/` | Settings, strings, launcher icon |

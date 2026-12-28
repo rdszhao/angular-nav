@@ -50,15 +50,11 @@ Black-and-white watches (Instinct, Descent G1) get a version with patterns inste
 This field is an aid. Keep your own lookout, and do not use it as your only means of navigation.
 ```
 
-**What's New (2.0.0)**
+**What's New (2.1.0)**
 
 ```
-- New screen: the approach and off-line gauges share one band at the edge, and the middle is free for larger numbers.
-- White background for full sun. Black is a setting.
-- At each waypoint the watch buzzes and the full screen shows the next number and which way to turn.
-- Numbering starts at waypoint 1, also when you start behind the course.
-- The distance stays in km, miles or nautical miles, with hundredths below 1.
-- A course holds up to 64 waypoints. The watch thins a longer one and keeps the finish.
+- The Course setting reads only the list from the coursemaker (lat,lon;lat,lon;...). GPX text no longer works. If your course is GPX text, make it again on the coursemaker and paste it into Course: https://rdszhao.github.io/angular-nav-coursemaker/
+- The field uses less memory on older and smaller watches.
 ```
 
 **Category:** Navigation (or Water sports, if the form offers it)

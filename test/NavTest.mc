@@ -442,3 +442,31 @@ function keeps64Waypoints(logger) {
     logger.debug("64 gives " + most + ", 66 gives " + ys.size());
     return most == 64 && ys.size() == 34;
 }
+
+// GPX text is not a course: the field reads only the plain list. The last text has a list inside a name.
+(:test)
+function gpxIsNotRead(logger) {
+    var texts = [
+        "<gpx><rte><rtept lat=\"21.3\" lon=\"-157.8\"/><rtept lat=\"21.4\" lon=\"-157.8\"/></rte></gpx>",
+        "<gpx><trk><trkseg><trkpt lat=\"21.3\" lon=\"-157.8\"/><trkpt lat=\"21.4\" lon=\"-157.8\"/></trkseg></trk></gpx>",
+        "<gpx><wpt lat='21.3' lon='-157.8'></wpt><wpt lat='21.4' lon='-157.8'></wpt></gpx>",
+        "<gpx><name>A;21.3,-157.8;21.4,-157.8;</name></gpx>"
+    ];
+    var ok = true;
+    for (var i = 0; i < texts.size(); i++) {
+        var c = navView().mCourse;      // it holds a course, which must go
+        c.load(texts[i]);
+        logger.debug(i + " gives " + c.mX.size());
+        ok = ok && !c.isValid();
+    }
+    return ok;
+}
+
+// A list may have a space after a comma or a semicolon, and an entry that is not a point is skipped.
+(:test)
+function listWithSpaces(logger) {
+    var c = new Course();
+    c.load("21.3, -157.8; 21.4, -157.8;start;21.5,-157.8");
+    logger.debug(c.mX.size() + " waypoints, the last " + c.mY[c.mY.size() - 1] + " m north");
+    return c.mX.size() == 3 && near(c.mY[2], 22239, 2);
+}

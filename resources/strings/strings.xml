@@ -1,7 +1,7 @@
 <strings>
     <string id="AppName">Angular Nav</string>
 
-    <string id="courseTitle">Course: paste GPX, or lat,lon;lat,lon;...</string>
+    <string id="courseTitle">Course: paste lat,lon;lat,lon;...</string>
     <string id="arriveRadiusTitle">Waypoint reached within (metres)</string>
 
     <string id="unitsTitle">Units</string>

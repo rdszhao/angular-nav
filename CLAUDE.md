@@ -96,8 +96,9 @@ the dial as a circle inside the rectangle.
 - **Every course point is a waypoint** (owner, 2026-12-11: they set their own ideal line), except a
   point under 10 m from the previous one (the last point is re-added if over 1 m away). Over **64** kept
   points (`MOST`; owner, 2026-12-23; it was 99) every other one is dropped and the spacing doubles, on every
-  watch. When 64 are kept, the finish takes the place of the last one. GPX **track points** (a recorded track) are first cut to their
-  corners (Douglas-Peucker, 25 m); route points and GPX waypoints all count.
+  watch. When 64 are kept, the finish takes the place of the last one.
+- **No GPX** (owner, 2026-12-26: no need any more; in the source, not yet in a store release). The course is only
+  the plain list. Text with a `<` in it gives no course ("NO COURSE"), because some GPX numbers could pass as points.
 - Waypoints **only advance while the timer runs** (`timerState == TIMER_STATE_ON`; owner: opening
   the activity on the drive to the start must not skip anything). Each activity starts at
   waypoint 1 (`mLeg` 0; owner, 2026-12-22: they often start behind the course). Until it is reached,
@@ -132,7 +133,8 @@ the dial as a circle inside the rectangle.
   27,208. Wide fills are drawn in slices (`wedge`) because one polygon took over 2 KB. The longest plain list
   that loads is 150 points on a fenix 6 (not 160) and 125 on an Instinct 2 (not 150). Read again while open,
   100 points run out of memory on an Instinct 2. Each 100 bytes of code count: compare the
-  memory line of the simulator before and after a change.
+  memory line of the simulator before and after a change. Without GPX (2026-12-26) the field takes 912 bytes less on
+  these watches: with 64 waypoints 25,968 on a fenix 6, 25,616 on a Forerunner 55, 26,104 on an Instinct 2 (in use, not peak).
 - A course must still fit in memory as text: a 16,000-character course will not load on a 28 KB
   watch. The page notes above 64 waypoints.
 - Thick lines (`setPenWidth`) end in a different shape on each watch family. Anything whose end shows
@@ -144,8 +146,8 @@ the dial as a circle inside the rectangle.
 - `source/AngularNavView.mc` - `compute()` (navigation, once a second), `onLayout()` (dial size and
   subscreen, fonts), `arrange()`/`place()` (sizes and places of the numbers), `onUpdate()` (drawing), formatting. Colours and tuning constants
   at the top.
-- `source/Course.mc` - reads GPX or a `lat,lon;lat,lon` list, keeps the waypoints, simplifies
-  recorded tracks, and gives flat-plane bearing and distance.
+- `source/Course.mc` - reads a `lat,lon;lat,lon` list, keeps the waypoints, and gives flat-plane
+  bearing and distance.
 - `source-color/Mono.mc`, `source-mono/Mono.mc` - `MONO` and `gaugeFill()` per screen type.
 - `resources/settings/` - default properties and the phone settings screen.
 - `course-maker/` - the phone page; see "Coursemaker" below.
@@ -209,7 +211,7 @@ Owner decisions, 2026-12-26, binding:
   owner did not name one). `band` in `js/wind.js`, `COLOURS` in `js/windflow.js` and `.w0` to `.w3` in `index.html` go together.
 - **Small waypoint numbers**: 19 px discs in a 30 px box, so a finger can still hit them. "Hide waypoint numbers" in the
   Course menu makes them plain dots (class `plain` on `#map`; session only).
-- **No GPX in the coursemaker** (owner: no need any more). Pasted GPX text is refused. The watch field still reads GPX (`Course.mc`).
+- **No GPX in the coursemaker** (owner: no need any more). Pasted GPX text is refused. The same goes for the watch field.
 
 Code: `js/wind.js` (models, requests), `js/windlayer.js` (wind controls, arrows, leg wind), `js/windflow.js` (moving lines, from the loaded forecast only; the owner chose them over the paid Windy API, 2026-12-24), `js/geo.js` (the watch's waypoint rules; change together with `Course.mc`), `js/format.js`
 (watch text, pasted coordinates, `watchProblem`), `js/share.js` (share links, pasted
@@ -229,20 +231,21 @@ names the active one (9.3.1 at the time of writing).
     ./release.sh    # the store package bin/AngularNav.iq (see "Store releases")
     open "$SDK/bin/ConnectIQ.app"; "$SDK/bin/monkeydo" bin/AngularNav.prg fenix7x
 
-Unit tests of the navigation and the sizes of the numbers (29; `test/NavTest.mc`, built only by `test.jungle`), with the simulator open:
+Unit tests of the navigation and the sizes of the numbers (31; `test/NavTest.mc`, built only by `test.jungle`), with the simulator open:
 
     "$SDK/bin/monkeyc" -t -d fenix7x -f test.jungle -o bin/test.prg -y developer_key.der -w
     "$SDK/bin/monkeydo" bin/test.prg fenix7x -t
 
 After a change to the layout, run them on one watch of each screen type (size, shape and fonts; 57 of them).
-Last full run 2026-12-23: all pass. The simulator's hands cover the middle field on the two Crossovers.
+Last full run 2026-12-23: all pass (2026-12-26, no layout change: fenix 7X, fenix 6, Forerunner 55, Instinct 2). The simulator's hands cover the middle field on the two Crossovers.
 
 Simulator tips: put a test course into `resources/settings/properties.xml` in a **copy** of the
 project, not the real one. File > Reset All App Data clears stored settings (they otherwise survive
 rebuilds), and the first load after a new build can show the old settings. Simulation > Activity
 Data > "FIT/GPX Playable File" plays a track; press Start there so the timer runs (waypoints only
 advance with the timer on). Make test FIT files with the FIT SDK's `FitCSVTool.jar`. File > Save
-Screen Capture saves the display at native size. `monkeydo`'s output shows crash stacks.
+Screen Capture saves the display at native size. `monkeydo`'s output shows crash stacks. If a run gives no output,
+the simulator is stuck (often after `monkeydo` was stopped): quit it and open it again.
 
 ## Store releases
 
